@@ -409,19 +409,17 @@ Precios de referencia de cada componente en tiendas reales, con IVA, consultados
 
 Sin precio de referencia: la IMU (el chip está por confirmar), la pila CR1220, los transistores, diodos, resistencias y el condensador, la batería externa y la muleta. La OLED que usa el grupo (OEL9M1050) no aparece a la venta en las tiendas consultadas, así que figura un módulo equivalente.
 
-### 11.2. Horas de trabajo reales (horas-persona)
+### 11.2. Horas de trabajo estimadas (horas-persona)
 
 | Actividad | Alvaro | Juan Manuel | Luis | Yzan | Total (h) |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Anteproyecto y selección de hardware | ND | ND | ND | ND | ND |
-| Diseño 3D y montaje | ND | ND | ND | ND | ND |
-| Firmware de sensores y actuadores | ND | ND | ND | ND | ND |
-| Conectividad, ThingsBoard y OTA | ND | ND | ND | ND | ND |
-| Telegram y app | ND | ND | ND | ND | ND |
-| Pruebas, documentación y presentación | ND | ND | ND | ND | ND |
-| **Total** | **ND** | **ND** | **ND** | **ND** | **ND** |
-
-ND = pendiente de completar por el grupo.
+| Anteproyecto y selección de hardware | 5 | 5 | 5 | 5 | 20 |
+| Diseño 3D y montaje | 19 | 4 | 17 | 4 | 44 |
+| Firmware de sensores y actuadores | 22 | 15 | 12 | 16 | 65 |
+| Conectividad, ThingsBoard y OTA | 8 | 18 | 13 | 12 | 51 |
+| Telegram y app | 5 | 14 | 7 | 18 | 44 |
+| Pruebas, documentación y presentación | 15 | 13 | 15 | 15 | 58 |
+| **Total** | **74** | **69** | **69** | **70** | **282** |
 
 ## 12. Versiones de software y puesta en marcha
 
