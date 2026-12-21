@@ -135,7 +135,7 @@ El símbolo muestra una muleta de codo en tres posiciones, como las fases de un 
 | Batería externa USB (power bank) | — | — | 1 | Alimentación por micro-USB | Caja |
 | Muleta de codo | — | — | 1 | Estructura | — |
 
-Las hojas de datos que se usaron son las del ESP32, el GPS (Adafruit y GlobalTop PA6H, comandos PMTK), la OLED (SSD1306 y SH1106), el MPU-6050, el FSR y el motor MM00VBR. Proveedores: *pendiente de completar*.
+Las hojas de datos que se usaron son las del ESP32, el GPS (Adafruit y GlobalTop PA6H, comandos PMTK), la OLED (SSD1306 y SH1106), el MPU-6050, el FSR y el motor MM00VBR. Las tiendas y precios de referencia están en la sección 11.1.
 
 > **IMU:** el anteproyecto preveía un MPU-6050, pero el escáner I²C del montaje encontró el sensor en la dirección 0x1C. Esa dirección encaja con un acelerómetro NXP MMA845x, sin giroscopio. El firmware detecta el chip leyendo su registro WHO_AM_I y envía el modelo en el atributo `imu_chip`.
 
@@ -394,21 +394,20 @@ Al despertar con el SOS, el arranque tarda un poco, así que hay que mantener el
 
 ### 11.1. Coste en materiales
 
-| Componente | Cantidad | Coste unitario real (€) | Importe pagado (€) |
-| --- | ---: | ---: | ---: |
-| ESP32 NodeMCU | 1 | ND | ND |
-| IMU | 1 | ND | ND |
-| FSR402 | 1 | ND | ND |
-| GPS Adafruit 746 y pila CR1220 | 1 | ND | ND |
-| Pantalla OLED | 1 | ND | ND |
-| Pulsadores | 2 | ND | ND |
-| Zumbador y motor de vibración | 1 + 1 | ND | ND |
-| Transistores, diodos, resistencias y condensador | — | ND | ND |
-| Batería externa | 1 | ND | ND |
-| Muleta e impresión 3D | 1 | ND | ND |
-| **Total** | | | **ND** |
+Precios de referencia de cada componente en tiendas reales, con IVA, consultados el 21 de diciembre de 2026. No son los importes pagados por el grupo.
 
-ND = no disponible, pendiente de completar.
+| Componente | Cantidad | Precio unitario | Importe | Tienda de referencia |
+| --- | ---: | ---: | ---: | --- |
+| ESP32 NodeMCU (Dev Kit C V2, CP2102) | 1 | 10,99 € | 10,99 € | [AZ-Delivery](https://www.az-delivery.de/en/collections/alle-produkte/products/esp32-developmentboard) |
+| GPS Adafruit 746 (MTK3339) | 1 | 59,77 € | 59,77 € | [Electrónica Embajadores](https://www.electronicaembajadores.com/es/Productos/Detalle/LCGP005/modulos-electronicos/modulos-gnss-gps-glonass-galileo-beidou/adafruit-mtk3339-modulo-gps-ultimate-746/) |
+| FSR402 (SEN-09375) | 1 | 9,17 € | 9,17 € | [Electrónica Embajadores](https://www.electronicaembajadores.com/es/Productos/Detalle/SSFR100/sensores/sensores-de-fuerza/sen-09375-fsr402-sensor-de-fuerza-resistivo-circular-fsr-1696/) |
+| Pulsador C&K KS11R23CQD (IT5110RO) | 2 | 3,99 € | 7,98 € | [Electrónica Embajadores](https://www.electronicaembajadores.com/en/Productos/Detalle/IT5110RO/switches-switches-pushbuttons/pcb-push-buttons/ck-1-no-printed-circuit-board-push-button-switch-red-ks11r23cqd/) |
+| Zumbador electromecánico de 3 V (ZBELA03) | 1 | 3,61 € | 3,61 € | [Electrónica Embajadores](https://www.electronicaembajadores.com/en/Productos/Detalle/ZBELA03/buzzers/mechanical-buzzers/mechanical-buzzer-3-vdc-with-wires) |
+| Motor de vibración de 3 V (MM00VBR) | 1 | 4,30 € | 4,30 € | [Electrónica Embajadores](https://www.electronicaembajadores.com/es/Productos/Detalle/MM00VBR/motores-servomotores-actuadores-lineales/motores-en-miniatura/motor-miniatura-3-v-vibrador-12-000-2-500-rpm/) |
+| **Subtotal en euros** | | | **95,82 €** | |
+| OLED 1,3" 128×64 I²C (módulo equivalente) | 1 | 5,45 USD | 5,45 USD | [BuyDisplay ER-OLEDM013-1W-I2C](https://www.buydisplay.com/i2c-white-1-3-inch-oled-display-module-128x64-arduino-raspberry-pi) |
+
+Sin precio de referencia: la IMU (el chip está por confirmar), la pila CR1220, los transistores, diodos, resistencias y el condensador, la batería externa y la muleta. La OLED que usa el grupo (OEL9M1050) no aparece a la venta en las tiendas consultadas, así que figura un módulo equivalente.
 
 ### 11.2. Horas de trabajo reales (horas-persona)
 
@@ -421,6 +420,8 @@ ND = no disponible, pendiente de completar.
 | Telegram y app | ND | ND | ND | ND | ND |
 | Pruebas, documentación y presentación | ND | ND | ND | ND | ND |
 | **Total** | **ND** | **ND** | **ND** | **ND** | **ND** |
+
+ND = pendiente de completar por el grupo.
 
 ## 12. Versiones de software y puesta en marcha
 
