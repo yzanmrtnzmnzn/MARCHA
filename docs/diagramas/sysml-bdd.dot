@@ -14,6 +14,6 @@ digraph BDD {
  esp [label="«block»\nESP32-WROOM-32"]; imu [label="«block»\nIMU I²C"]; gps [label="«block»\nGPS Adafruit 746"]; buz [label="«block»\nZumbador + BC337"]; mot [label="«block»\nMotor MM00VBR + BC337"];
  sys -> {muleta tb tg app} [dir=back, arrowtail=diamond];
  muleta -> {mango caja pow} [dir=back, arrowtail=diamond];
- mango -> {oled fsr sos aux} [dir=back, arrowtail=diamond];
- caja -> {esp imu gps buz mot} [dir=back, arrowtail=diamond];
+ mango -> {oled fsr sos aux buz mot} [dir=back, arrowtail=diamond];
+ caja -> {esp imu gps} [dir=back, arrowtail=diamond];
 }

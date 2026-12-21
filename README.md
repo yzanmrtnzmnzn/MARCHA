@@ -38,14 +38,14 @@ Con la colaboración del **Centro de Esclerosis Múltiple Alicia Koplowitz**.
 
 ## 1. Grupo
 
-**Código de grupo y espacio de trabajo:** *pendiente de añadir*
+**Código de grupo:** SBC26M02 - CIM41
 
-| Miembro | Nombre y apellidos |
-| --- | --- |
-| 1 | Alvaro Alonso Bayarriz |
-| 2 | Juan Manuel Jiménez Pascual |
-| 3 | Luis Tereso Silva |
-| 4 | Yzan Martinez Manzano |
+| Miembro | Nombre y apellidos | Rol |
+| --- | --- | --- |
+| 1 | Álvaro Alonso Bayarriz | Jefe de equipo |
+| 2 | Juan Manuel Jiménez Pascual | Participante |
+| 3 | Luis Tereso Silva | Participante |
+| 4 | Yzan Martínez Manzano | Participante |
 
 El grupo fue el primero en proponer la idea original del proyecto (inicialmente un bastón, *SmartCane*), y el profesorado tiene constancia de ello. En noviembre de 2026 el bastón pasó a ser una muleta (*SmartCrutch*), y en diciembre el proyecto pasó a llamarse **MARCHA**.
 
@@ -83,22 +83,26 @@ El grupo descartó el sensor de luz (LDR) y el módulo GSM/LTE por presupuesto, 
 
 ## 3. Prototipo final
 
-![Modelo 3D de la muleta MARCHA](docs/img/modelo-3d.jpg)
+<p align="center"><img src="docs/img/prototipo.jpg" alt="Prototipo de MARCHA: muleta de codo con el mango y la caja trasera" width="420"></p>
 
-*Imagen del modelo 3D de la [presentación](docs/presentacion/MARCHA_presentacion_3D.html). Pendiente: fotografía del prototipo real.*
+*Prototipo real, con el mango impreso en 3D y la caja trasera enganchada al tubo. Fotograma del [vídeo del proyecto](docs/video/MARCHA_SBC26M02.mp4).*
 
 ### 3.1. Diseño mecánico
 
-| Despiece | Mango |
+| Mango | Botón SOS | Caja trasera |
+| --- | --- | --- |
+| <img src="docs/img/foto-mango.jpg" alt="Mango con la pantalla OLED y el sensor de fuerza" width="250"> | <img src="docs/img/foto-boton-sos.jpg" alt="Botón SOS rojo en el lateral del mango" width="250"> | <img src="docs/img/foto-caja.jpg" alt="Caja trasera abierta con la ESP32 y el cableado" width="250"> |
+
+| Montaje interior del mango | Montaje interior de la caja |
 | --- | --- |
-| ![Despiece de la muleta](docs/img/despiece-3d.jpg) | ![Mango con pantalla y pulsadores](docs/img/mango-3d.jpg) |
+| <img src="docs/img/montaje-mango.jpg" alt="Interior del mango: cables, botón SOS, sensor FSR, zumbador, motor vibrador y botón auxiliar" width="380"> | <img src="docs/img/montaje-caja.jpg" alt="Interior de la caja: dos protoboards, ESP32, GPS, IMU y cables" width="380"> |
 
 - **Muleta:** de codo (antebrazo), el modelo habitual en España.
-- **Mango:** blanco, impreso en 3D en dos mitades. Lleva la pantalla OLED, el sensor de fuerza y los dos pulsadores.
+- **Mango:** blanco, impreso en 3D en dos mitades. Lleva la pantalla OLED, el sensor de fuerza, los dos pulsadores, el zumbador y el motor de vibración.
   - **Pantalla:** va en una caja cerrada con un bisel aparte, inclinada 25° hacia quien camina. La ventana mide 30,5 × 16 mm y la placa se sujeta con 4 postes para tornillos M3. La pantalla está montada al revés, así que el firmware la gira 180°.
   - **Pulsador SOS:** en el lateral izquierdo, atrás.
   - **Pulsador AUX:** en el lateral derecho, delante.
-- **Caja trasera:** blanca, enganchada detrás del tubo. Contiene la ESP32, la IMU, el GPS, el zumbador, el motor de vibración y la batería externa.
+- **Caja trasera:** blanca, enganchada detrás del tubo. Contiene dos protoboards con la ESP32, el GPS y la IMU, y de ella sale el cableado hacia el mango.
 - **Piezas impresas en 3D:** todos los modelos están en [docs/STL](docs/STL).
 
 | Pieza | Medidas del modelo (X × Y × Z) |
@@ -140,13 +144,13 @@ El símbolo muestra una muleta de codo en tres posiciones, como las fases de un 
 | Pila de botón para el GPS | — | CR1220 | 1 | Mantener el reloj y los datos del GPS | Caja |
 | Pantalla OLED 128×64 I²C | — | OEL9M1050 | 1 | Estado, hora y datos | Mango |
 | Pulsador | — | IT5110RO | 2 | SOS y AUX | Mango |
-| Zumbador electromecánico de 3 V | — | ZBELA03 | 1 | Avisos sonoros | Caja |
-| Motor de vibración de 3 V | — | MM00VBR | 1 | Avisos hápticos | Caja |
+| Zumbador electromecánico de 3 V | — | ZBELA03 | 1 | Avisos sonoros | Mango |
+| Motor de vibración de 3 V | — | MM00VBR | 1 | Avisos hápticos | Mango |
 | Transistor NPN | — | BC337 | 2 | Control del zumbador y del motor | Caja |
 | Diodo | — | 1N4148 | 2 | Protección frente a la carga inductiva | Caja |
 | Resistencias | — | 1 kΩ ×2, 10 kΩ ×4 | 6 | Bases de los transistores, divisor del FSR y pull-up del SOS | — |
 | Condensador electrolítico | — | 100-470 µF | 1 | Picos de corriente del motor | Caja |
-| Batería externa USB (power bank) | — | — | 1 | Alimentación por micro-USB | Caja |
+| Batería externa USB (power bank) | — | — | 1 | Alimentación por micro-USB | — |
 | Muleta de codo | — | — | 1 | Estructura | — |
 
 Las hojas de datos que se usaron son las del ESP32, el GPS (Adafruit y GlobalTop PA6H, comandos PMTK), la OLED (SSD1306 y SH1106), el MPU-6050, el FSR y el motor MM00VBR. Las tiendas y precios de referencia están en la sección 11.1.
@@ -159,7 +163,7 @@ Las hojas de datos que se usaron son las del ESP32, el GPS (Adafruit y GlobalTop
 
 ![BDD del sistema](docs/img/sysml-bdd.svg)
 
-El sistema tiene cuatro partes: la muleta, ThingsBoard, el bot de Telegram y la app MARCHA. La muleta se divide en el mango, la caja trasera y la batería.
+El sistema tiene cuatro partes: la muleta, ThingsBoard, el bot de Telegram y la app MARCHA. La muleta se divide en el mango (interfaz y actuadores), la caja trasera (procesamiento y sensores) y la batería.
 
 ### 5.2. Diagrama de bloques internos (IBD)
 
@@ -244,15 +248,9 @@ Las **dos primeras semanas** de uso forman la línea base de cada persona. Despu
 
 ### 6.1. Circuito esquemático
 
-![Esquema de conexiones de MARCHA](docs/img/esquema.svg)
-
-**Herramienta:** script propio en Python ([docs/diagramas/esquema.py](docs/diagramas/esquema.py)), generado a partir de [board_pins.h](components/board_pins/include/board_pins.h).
-
-#### Montaje en protoboard
-
 ![Montaje de MARCHA en protoboard, hecho con Cirkit Designer](docs/img/esquema-cirkit.png)
 
-**Herramienta:** Cirkit Designer IDE. Muestra el montaje físico del prototipo: la ESP32, la OLED, la IMU, el GPS, el FSR, los dos pulsadores, el zumbador y el motor de vibración con sus transistores BC337, resistencias y diodo sobre dos protoboards.
+**Herramienta:** Cirkit Designer IDE. Muestra el montaje del prototipo: la ESP32, la OLED, la IMU, el GPS, el FSR, los dos pulsadores, el zumbador y el motor de vibración con sus transistores BC337, resistencias y diodo sobre dos protoboards.
 
 - **Bus I²C:** la OLED y la IMU comparten GPIO21 y GPIO22.
 - **Zumbador y motor:** el ESP32 no los alimenta directamente. Cada uno se activa con un transistor BC337 que funciona como interruptor, con un diodo 1N4148 para proteger frente a la tensión inversa al apagar.
@@ -286,16 +284,31 @@ El prototipo se alimenta con una batería externa por el micro-USB de la placa. 
 
 ## 7. Casos de uso y vídeos demostrativos
 
-**🎬 Vídeo general del proyecto:** *pendiente de añadir*
+**🎬 Vídeo general del proyecto:** [MARCHA_SBC26M02.mp4](docs/video/MARCHA_SBC26M02.mp4) (2 min 3 s, vertical)
+
+<a href="docs/video/MARCHA_SBC26M02.mp4"><img src="docs/img/video-portada.jpg" alt="Abrir el vídeo de MARCHA" width="240"></a>
+
+| Minuto | Qué se ve |
+| :---: | --- |
+| 0:00 | Portada: proyecto, grupo y equipo |
+| 0:06 | Caja trasera abierta con la electrónica |
+| 0:12 | Muleta completa: pantalla OLED, botón auxiliar, sensor FSR y botón SOS |
+| 0:28 | Pantalla OLED en funcionamiento y botón auxiliar |
+| 0:40 | Sensor FSR y su lectura en el panel de ThingsBoard (presión y agarre máximo) |
+| 1:00 | Botón SOS: el panel pasa a `sos = true`, evento `inicio` |
+| 1:24 | Pantalla OLED, motor vibrador y zumbador; el panel muestra el SOS cancelado |
+| 1:36 | Sensor GPS: posición del SOS en el mapa y satélites |
+| 1:48 | Montaje por dentro del mango y de la caja |
+| 1:58 | Agradecimientos |
 
 | ID | Caso de uso | Acción del usuario o evento | Resultado esperado | Vídeo (MM:SS) |
 | --- | --- | --- | --- | :---: |
 | CU-01 | Configurar el Wi-Fi | Conectarse a la red `MARCHA-XXXX` y abrir `http://192.168.4.1` | Se guardan las credenciales y la muleta se reinicia | — |
 | CU-02 | Registrar la marcha | Caminar con la muleta | Cada 30 s llegan a ThingsBoard los apoyos, la cadencia, las paradas y la carga | — |
-| CU-03 | Consultar la evolución | Abrir el panel clínico de ThingsBoard | Se ven los valores actuales y su historia | — |
-| CU-04 | Pedir ayuda (SOS) | Mantener SOS 1 s | 3 pitidos y 3 vibraciones; se envía la alarma con la posición GPS | — |
-| CU-05 | Cancelar el SOS | Pulsar AUX | Termina la alarma y se informa a ThingsBoard | — |
-| CU-06 | Prueba de agarre | Mantener AUX 3 s y apretar al oír el pitido | Se envía la fuerza máxima de 5 s | — |
+| CU-03 | Consultar la evolución | Abrir el panel clínico de ThingsBoard | Se ven los valores actuales y su historia | 0:52 |
+| CU-04 | Pedir ayuda (SOS) | Mantener SOS 1 s | 3 pitidos y 3 vibraciones; se envía la alarma con la posición GPS | 1:00 |
+| CU-05 | Cancelar el SOS | Pulsar AUX | Termina la alarma y se informa a ThingsBoard | 1:30 |
+| CU-06 | Prueba de agarre | Mantener AUX 3 s y apretar al oír el pitido | Se envía la fuerza máxima de 5 s | 0:40 |
 | CU-07 | Consultar desde el móvil | Pedir los datos en la app MARCHA | El bot de Telegram devuelve la última telemetría | — |
 | CU-08 | Ahorrar energía | Dejar la muleta quieta 120 s | Se duerme; despierta al moverla o al pulsar SOS | — |
 | CU-09 | Actualizar el firmware | Asignar una versión nueva en ThingsBoard | La muleta la descarga, la verifica y se reinicia | — |
@@ -505,16 +518,34 @@ Más detalle en la [guía del firmware](docs/firmware.md). La [presentación 3D]
 
 ```
 MARCHA/
-├── main/                  Arranque y menús de configuración
-├── components/            Un componente por sensor, actuador o servicio
-├── test/host/             Pruebas en el PC: marcha, tests remotos, RPC y alarmas
+├── main/                      Arranque (main.c) y menús de configuración (Kconfig)
+├── components/                Un componente de ESP-IDF por módulo
+│   ├── board_pins, i2c_bus    Mapa de pines y bus I²C compartido
+│   ├── imu, fsr, gps, buttons Sensores y pulsadores
+│   ├── actuators, oled_display, ssd1306   Zumbador, motor y pantalla
+│   ├── gait                   Algoritmo de marcha
+│   ├── sensor_hub             Lógica de la muleta y tareas de FreeRTOS
+│   ├── marcha_outbox          Cola de mensajes en memoria RTC
+│   ├── marcha_remote          Avisos, alarmas y tests remotos
+│   ├── avisos, marcha_reminders, marcha_tests   Lógica de avisos, alarmas y tests
+│   ├── thingsboard, ota_update                  MQTT, RPC y OTA
+│   ├── wifi_manager, web_portal, config_store   Wi-Fi, portal y NVS
+│   ├── power_manager, time_sync                 Deep sleep y hora SNTP
+│   └── app_events             Eventos internos para la pantalla
+├── test/host/                 Pruebas en el PC: marcha, tests remotos, RPC y alarmas
 ├── docs/
-│   ├── firmware.md        Guía del firmware
-│   ├── app/               App MARCHA (sin credenciales de Telegram)
-│   ├── presentacion/      Presentación 3D
-│   ├── STL/               Piezas impresas en 3D y logo
-│   ├── diagramas/         Fuentes de los diagramas y del esquema
-│   └── img/               Imágenes de esta memoria
-├── Partitions.csv         Tabla de particiones con dos ranuras OTA
-└── sdkconfig.defaults     Configuración base, sin secretos
+│   ├── firmware.md            Guía del firmware
+│   ├── video/                 Vídeo del proyecto
+│   ├── STL/                   Piezas impresas en 3D y logo
+│   ├── app/                   App MARCHA (sin credenciales de Telegram)
+│   ├── presentacion/          Presentación 3D
+│   ├── diagramas/             Fuentes de los diagramas SysML (Graphviz)
+│   └── img/                   Fotos, capturas y diagramas de esta memoria
+├── CMakeLists.txt, version.txt
+├── Partitions.csv             Tabla de particiones con dos ranuras OTA
+└── sdkconfig.defaults         Configuración base, sin secretos
 ```
+
+## Agradecimientos
+
+A Bernardo Tabuenca Archilla, a Vicente Ángel García Alcántara, a Desiré, a Paola y al Centro de Esclerosis Múltiple de la Comunidad de Madrid - Alicia Koplowitz.
