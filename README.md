@@ -414,12 +414,12 @@ Sin precio de referencia: la IMU (el chip está por confirmar), la pila CR1220, 
 | Actividad | Alvaro | Juan Manuel | Luis | Yzan | Total (h) |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Anteproyecto y selección de hardware | 5 | 5 | 5 | 5 | 20 |
-| Diseño 3D y montaje | 19 | 4 | 17 | 4 | 44 |
-| Firmware de sensores y actuadores | 22 | 15 | 12 | 16 | 65 |
-| Conectividad, ThingsBoard y OTA | 8 | 18 | 13 | 12 | 51 |
-| Telegram y app | 5 | 14 | 7 | 18 | 44 |
-| Pruebas, documentación y presentación | 15 | 13 | 15 | 15 | 58 |
-| **Total** | **74** | **69** | **69** | **70** | **282** |
+| Diseño 3D y montaje | 20 | 7 | 4 | 15 | 46 |
+| Firmware de sensores y actuadores | 20 | 13 | 9 | 23 | 65 |
+| Conectividad, ThingsBoard y OTA | 10 | 15 | 25 | 6 | 56 |
+| Telegram y app | 5 | 18 | 11 | 8 | 42 |
+| Pruebas, documentación y presentación | 17 | 14 | 15 | 17 | 63 |
+| *Total* | *77* | *72* | *69* | *74* | *292* |
 
 ## 12. Versiones de software y puesta en marcha
 
