@@ -212,6 +212,12 @@ Las **dos primeras semanas** de uso forman la línea base de cada persona. Despu
 
 **Herramienta:** script propio en Python ([docs/diagramas/esquema.py](docs/diagramas/esquema.py)), generado a partir de [board_pins.h](components/board_pins/include/board_pins.h).
 
+#### Montaje en protoboard
+
+![Montaje de MARCHA en protoboard, hecho con Cirkit Designer](docs/img/esquema-cirkit.png)
+
+**Herramienta:** Cirkit Designer IDE. Muestra el montaje físico del prototipo: la ESP32, la OLED, la IMU, el GPS, el FSR, los dos pulsadores, el zumbador y el motor de vibración con sus transistores BC337, resistencias y diodo sobre dos protoboards.
+
 - **Bus I²C:** la OLED y la IMU comparten GPIO21 y GPIO22.
 - **Zumbador y motor:** el ESP32 no los alimenta directamente. Cada uno se activa con un transistor BC337 que funciona como interruptor, con un diodo 1N4148 para proteger frente a la tensión inversa al apagar.
 - **FSR:** forma un divisor de tensión con una resistencia de 10 kΩ, y el ADC lee la tensión del punto medio.
