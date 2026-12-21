@@ -1,0 +1,19 @@
+# Configuracion minima del proyecto (lo que difiere de los valores por defecto de ESP-IDF 5.3).
+# NO poner aqui secretos: este fichero se versiona.
+CONFIG_IDF_TARGET="esp32"
+
+# Flash y tabla de particiones con dos slots OTA
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="Partitions.csv"
+
+# OTA con vuelta atras: un firmware nuevo que no llegue a conectar con ThingsBoard
+# se descarta en el siguiente reinicio (ver ota_mark_app_valid)
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Portal web: los navegadores de movil envian cabeceras de mas de 512 bytes
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
+
+# OLED SSD1306 128x64 por I2C (SDA=21, SCL=22), sin pin de reset.
+# El valor por defecto del driver (GPIO15) es un pin de arranque (strapping).
+CONFIG_RESET_GPIO=-1

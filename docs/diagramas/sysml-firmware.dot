@@ -1,0 +1,18 @@
+digraph FW {
+ graph [rankdir=TB, bgcolor=white, pad=.25, nodesep=.25, ranksep=.55, label="Arquitectura lógica del firmware MARCHA v0.3.0", labelloc=t, fontname="DejaVu Sans", fontsize=16];
+ node [shape=box, style="rounded,filled", fillcolor="#eef2ff", color="#0B1640", fontname="DejaVu Sans", fontsize=11, margin=".12,.08"];
+ edge [color="#0B1640", fontname="DejaVu Sans", fontsize=10];
+ main [label="main/main.c\nOrden de arranque"];
+ hub [label="sensor_hub\nlógica de la muleta", fillcolor="#dbe4ff"];
+ subgraph cluster_t { label="Tareas FreeRTOS"; color="#FF5A1F"; fontname="DejaVu Sans"; fontcolor="#b93a0a";
+  s [label="sampling · 50 Hz\nprioridad 6"]; c [label="control · 100 ms\nprioridad 5"]; n [label="tb_net\nprioridad 3"]; }
+ gait [label="gait\nalgoritmo de marcha"]; out [label="sc_outbox\ncola en RTC"];
+ imu [label="imu"]; fsr [label="fsr"]; gps [label="gps + nmea"]; btn [label="buttons"]; act [label="actuators"]; oled [label="oled_display\nssd1306"]; pm [label="power_manager\ndeep sleep"];
+ tb [label="thingsboard\nMQTT y OTA"]; ota [label="ota_update"]; ts [label="time_sync\nSNTP"];
+ wm [label="wifi_manager"]; wp [label="web_portal"]; cs [label="config_store\nNVS"]; i2c [label="i2c_bus\nboard_pins"]; ev [label="app_events"];
+ {rank=same; btn; gps; act; oled;}
+ main -> {i2c pm hub wm wp tb ts};
+ hub -> {s c n};
+ s -> {imu fsr gait}; c -> {btn gps act oled pm out}; n -> {out tb};
+ tb -> ota; wm -> cs; wp -> cs; wm -> ev [style=dashed]; tb -> ev [style=dashed]; ev -> oled [style=dashed, label="estado"];
+}

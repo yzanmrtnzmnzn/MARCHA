@@ -1,0 +1,19 @@
+digraph BDD {
+ graph [rankdir=TB, bgcolor="white", pad=0.25, nodesep=0.28, ranksep=0.6, label="bdd [Sistema] MARCHA", labelloc=t, fontname="DejaVu Sans", fontsize=15];
+ node [shape=box, style="filled", fillcolor="#eef2ff", color="#0B1640", fontname="DejaVu Sans", fontsize=10, margin="0.12,0.09"];
+ edge [color="#0B1640", fontname="DejaVu Sans", fontsize=9, arrowsize=0.8];
+ sys [label="«block»\nSistema MARCHA"];
+ muleta [label="«block»\nMuleta instrumentada"];
+ tb [label="«block»\nThingsBoard Cloud\n(sistema externo)", fillcolor="#fff1e8"];
+ tg [label="«block»\nBot de Telegram\n@Crutch_Smart_bot", fillcolor="#fff1e8"];
+ app [label="«block»\nApp MARCHA\n(navegador)", fillcolor="#fff1e8"];
+ mango [label="«block»\nMango (impreso en 3D)"];
+ caja [label="«block»\nCaja trasera"];
+ pow [label="«block»\nBatería externa USB"];
+ oled [label="«block»\nOLED 128×64 I²C"]; fsr [label="«block»\nFSR402"]; sos [label="«block»\nPulsador SOS"]; aux [label="«block»\nPulsador AUX"];
+ esp [label="«block»\nESP32-WROOM-32"]; imu [label="«block»\nIMU I²C"]; gps [label="«block»\nGPS Adafruit 746"]; buz [label="«block»\nZumbador + BC337"]; mot [label="«block»\nMotor MM00VBR + BC337"];
+ sys -> {muleta tb tg app} [dir=back, arrowtail=diamond];
+ muleta -> {mango caja pow} [dir=back, arrowtail=diamond];
+ mango -> {oled fsr sos aux} [dir=back, arrowtail=diamond];
+ caja -> {esp imu gps buz mot} [dir=back, arrowtail=diamond];
+}

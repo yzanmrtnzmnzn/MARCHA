@@ -1,0 +1,20 @@
+<svg role="img" aria-label="Símbolo de MARCHA: muleta de codo en tres fases del paso" xmlns="http://www.w3.org/2000/svg" viewBox="-262 -420 424 432" width="400" height="408">
+<g transform="rotate(-32)">
+<g transform="translate(6 -392) rotate(-10)"><path d="M-36 0C-36 -14 -10 -20 12 -18Q38 -15 38 -6V28Q38 36 29 35C10 32 -36 26 -36 40Z" fill="#24409A"></path><path d="M-36 0C-36 12 -18 19 4 18V50Q4 58 -4 58C-22 57 -36 50 -36 40Z" fill="#24409A"></path></g>
+<path d="M0 -24V-250L-24 -356" stroke="#24409A" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<path d="M2 -252H66" stroke="#24409A" stroke-width="27" stroke-linecap="round" fill="none"></path>
+</g>
+<g transform="rotate(-9)">
+<g transform="translate(6 -392) rotate(-10)"><path d="M-36 0C-36 -14 -10 -20 12 -18Q38 -15 38 -6V28Q38 36 29 35C10 32 -36 26 -36 40Z" fill="#4A70F0"></path><path d="M-36 0C-36 12 -18 19 4 18V50Q4 58 -4 58C-22 57 -36 50 -36 40Z" fill="#4A70F0"></path></g>
+<path d="M0 -24V-250L-24 -356" stroke="#4A70F0" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<path d="M2 -252H66" stroke="#4A70F0" stroke-width="27" stroke-linecap="round" fill="none"></path>
+</g>
+<g transform="rotate(14)">
+<g transform="translate(6 -392) rotate(-10)"><path d="M-36 0C-36 -14 -10 -20 12 -18Q38 -15 38 -6V28Q38 36 29 35C10 32 -36 26 -36 40Z" fill="#AFC1F5"></path><path d="M-36 0C-36 12 -18 19 4 18V50Q4 58 -4 58C-22 57 -36 50 -36 40Z" fill="#FFFFFF"></path></g>
+<path d="M0 -24V-250L-24 -356" stroke="#FFFFFF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round" fill="none"></path>
+<path d="M2 -252H66" stroke="#FF6B33" stroke-width="27" stroke-linecap="round" fill="none"></path>
+<path d="M-13 -38H13L19 -8Q20 0 12 0H-12Q-20 0 -19 -8Z" fill="#FF6B33"></path>
+<circle cx="0" cy="-60" r="4.2" fill="#0B1640"></circle><circle cx="0" cy="-80" r="4.2" fill="#0B1640"></circle><circle cx="0" cy="-100" r="4.2" fill="#0B1640"></circle><circle cx="0" cy="-120" r="4.2" fill="#0B1640"></circle>
+<rect x="-19" y="-206" width="38" height="52" rx="10" fill="#FF6B33"></rect><circle cx="0" cy="-180" r="7" fill="#0B1640"></circle>
+</g>
+</svg>

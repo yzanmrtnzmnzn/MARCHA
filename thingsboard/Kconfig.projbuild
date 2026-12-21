@@ -1,0 +1,39 @@
+menu "ThingsBoard"
+
+    config TB_MQTT_URI
+        string "URI del broker MQTT de ThingsBoard"
+        default "mqtts://mqtt.eu.thingsboard.cloud:8883"
+        help
+            Con el esquema mqtts:// la conexion va cifrada (TLS) y el servidor se
+            valida con el bundle de certificados de ESP-IDF. Usar mqtt:// (puerto 1883)
+            solo para pruebas contra un servidor local: el token viajaria en claro.
+
+    config TB_ACCESS_TOKEN
+        string "Access token del dispositivo en ThingsBoard"
+        default ""
+        help
+            Obligatorio (la compilacion falla si esta vacio). Se guarda en el sdkconfig
+            local y queda dentro del binario: no ponerlo en sdkconfig.defaults ni en
+            ningun fichero versionado.
+
+    config TB_OTA_ENABLE
+        bool "Activar OTA de firmware por MQTT (API de firmware de ThingsBoard)"
+        default n
+        help
+            Desactivada mientras se prueban los sensores. Al activarla se compila
+            thingsboard_ota.c: el dispositivo se suscribe a los atributos fw_* y descarga
+            por trozos el firmware asignado en ThingsBoard.
+
+    config TB_OTA_CHUNK_SIZE
+        int "OTA: tamano de cada trozo de firmware pedido a ThingsBoard (bytes)"
+        depends on TB_OTA_ENABLE
+        range 1024 16384
+        default 4096
+
+    config TB_OTA_CHUNK_TIMEOUT_S
+        int "OTA: segundos de espera por cada trozo antes de pedirlo otra vez"
+        depends on TB_OTA_ENABLE
+        range 5 120
+        default 20
+
+endmenu

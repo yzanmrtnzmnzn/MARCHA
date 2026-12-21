@@ -1,0 +1,126 @@
+menu "MARCHA - WiFi y portal de configuracion"
+
+    config STA_MAX_RETRY
+        int "Reintentos de conexion como cliente (conexion inicial)"
+        default 5
+
+    config CONNECT_TIMEOUT_MS
+        int "Timeout de conexion como cliente (ms)"
+        default 15000
+
+    config AP_PASSWORD
+        string "Contrasena del Access Point propio (vacia = automatica)"
+        default ""
+        help
+            Si se deja vacia (o tiene menos de 8 caracteres), cada dispositivo genera
+            una clave aleatoria en el primer arranque, la guarda en NVS y la muestra
+            por el puerto serie (y en la OLED si esta activada).
+            Si se escribe aqui, queda en el sdkconfig local (no versionado) y dentro
+            del binario: no usar una clave que deba ser secreta si el .bin se publica.
+
+    config AP_MAX_STA_CONN
+        int "Maximo de clientes conectados al AP"
+        default 4
+
+    config AP_CHANNEL
+        int "Canal WiFi del AP"
+        range 1 13
+        default 1
+
+    config PORTAL_TIMEOUT_S
+        int "Segundos en modo portal sin clientes antes de reintentar la conexion (0 = nunca)"
+        default 300
+        help
+            Solo se aplica cuando ya hay una configuracion completa guardada y el portal
+            se abrio porque la red no estaba disponible (router apagado, fuera de casa...).
+
+endmenu
+
+menu "MARCHA - Sensores y actuadores"
+
+    config SC_SOS_LONG_PRESS_MS
+        int "Pulsacion larga del SOS para lanzar la emergencia (ms)"
+        range 200 5000
+        default 1000
+
+    config SC_AUX_LONG_PRESS_MS
+        int "Pulsacion larga del AUX para la prueba de agarre (ms)"
+        range 500 10000
+        default 3000
+
+    config SC_WOM_THRESHOLD_MG
+        int "Umbral de movimiento del IMU para despertar (mg)"
+        range 32 1000
+        default 100
+
+    config SC_SAMPLE_PERIOD_MS
+        int "Periodo de muestreo del IMU y del FSR (ms)"
+        range 10 100
+        default 20
+        help
+            20 ms = 50 Hz. Con FREERTOS_HZ=100 conviene que sea multiplo de 10 ms.
+
+    config SC_TELEMETRY_PERIOD_S
+        int "Periodo de la telemetria de marcha a ThingsBoard (s)"
+        range 10 600
+        default 30
+
+    config SC_SOS_RESEND_S
+        int "Reenvio de la posicion durante un SOS (s)"
+        range 10 300
+        default 30
+
+    config SC_SOS_DURATION_S
+        int "Duracion de un SOS si no se cancela con AUX (s)"
+        range 60 3600
+        default 300
+
+    config SC_GPS_ALWAYS_ON
+        bool "Mantener el GPS siempre encendido"
+        default n
+        help
+            Por defecto el GPS solo se enciende durante un SOS (ahorra ~25 mA). Activarlo
+            da posicion mas rapida en un SOS a cambio de mas consumo.
+
+    config SC_GRIP_TEST_S
+        int "Duracion de la prueba de agarre (s)"
+        range 3 15
+        default 5
+
+endmenu
+
+menu "MARCHA - Energia"
+
+    config SC_DEEP_SLEEP_ENABLE
+        bool "Deep sleep cuando la muleta esta quieta"
+        default y
+        help
+            Despierta con el boton SOS o al mover la muleta (INT1 del IMU). Solo funciona si
+            hay IMU. Desactivalo para pruebas en la mesa. OJO: muchos power banks se apagan
+            solos cuando el consumo es muy bajo y entonces la muleta ya no despierta.
+
+    config SC_SLEEP_IDLE_S
+        int "Segundos sin movimiento antes de dormir"
+        range 30 3600
+        default 120
+
+    config SC_SLEEP_FLUSH_TIMEOUT_S
+        int "Tiempo maximo vaciando la cola a ThingsBoard antes de dormir (s)"
+        range 2 30
+        default 8
+
+endmenu
+
+menu "MARCHA - Hora"
+
+    config SC_SNTP_SERVER
+        string "Servidor SNTP"
+        default "pool.ntp.org"
+
+    config SC_TIMEZONE
+        string "Zona horaria (formato POSIX TZ)"
+        default "CET-1CEST,M3.5.0,M10.5.0/3"
+        help
+            Por defecto, hora peninsular espanola (CET/CEST con cambio de hora).
+
+endmenu
