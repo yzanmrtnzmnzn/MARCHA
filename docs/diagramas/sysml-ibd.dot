@@ -4,7 +4,7 @@ digraph IBD {
  edge [color="#0B1640", fontname="DejaVu Sans", fontsize=10];
  subgraph cluster_m { label="Muleta MARCHA"; color="#2350F5"; fontname="DejaVu Sans";
   imu [label="IMU"]; fsr [label="FSR402"]; gps [label="GPS"]; sos [label="SOS"]; aux [label="AUX"];
-  esp [label="ESP32\nmuestreo 50 Hz\ntelemetría 30 s\ncola RTC (8)", fillcolor="#dbe4ff"];
+  esp [label="ESP32\nmuestreo 50 Hz\ntelemetría 30 s\ncola RTC (8)\nalarmas en NVS (8)", fillcolor="#dbe4ff"];
   oled [label="OLED"]; buz [label="Zumbador"]; mot [label="Motor"];
  }
  tb [label="«external»\nThingsBoard Cloud\npanel · reglas · línea base", fillcolor="#fff1e8"];
@@ -16,7 +16,7 @@ digraph IBD {
  imu -> esp [label="I²C + INT1"]; fsr -> esp [label="ADC"]; gps -> esp [label="UART 9600"]; sos -> esp [label="GPIO"]; aux -> esp [label="GPIO"];
  esp -> oled [label="I²C"]; esp -> buz [label="GPIO"]; esp -> mot [label="GPIO"];
  esp -> tb [label="MQTT/TLS\ntelemetría, SOS,\natributos", color="#FF5A1F"];
- tb -> esp [label="OTA (opcional)", color="#FF5A1F", style=dashed];
+ tb -> esp [label="RPC: avisos, alarmas,\ntests; atributos; OTA", color="#FF5A1F"];
  tb -> tg [dir=both, label="integración y\ncadena de reglas"]; tg -> app [dir=both, label="/sc ↔ SC_REPLY"];
  tb -> med [label="panel"]; esp -> ntp [dir=both, label="SNTP"];
  movil -> esp [dir=both, label="punto de acceso\nHTTP", style=dashed, constraint=false];

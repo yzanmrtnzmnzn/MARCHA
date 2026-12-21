@@ -11,6 +11,7 @@
  */
 #include <stdbool.h>
 #include "esp_err.h"
+#include "tb_control.h"
 
 /* Crea y arranca el cliente MQTT. Llamar una vez, con el WiFi ya conectado. */
 esp_err_t thingsboard_mqtt_init(void);
@@ -27,3 +28,17 @@ esp_err_t thingsboard_publish_float(const char *key, float value);
 
 /* Publica atributos del cliente (datos que no son series temporales: version, umbrales...). */
 esp_err_t thingsboard_publish_attributes(const char *json);
+
+
+/* ---- Ordenes que llegan de ThingsBoard (RPC y atributos compartidos) ----
+   Registrar ANTES de thingsboard_mqtt_init(). Se ejecutan en la tarea MQTT: no deben bloquear. */
+
+/* Recibe los RPC aviso / parar_aviso y los atributos compartidos TB_CLAVES_COMPARTIDAS. */
+void thingsboard_set_order_receiver(receptor_orden_tb_t receiver);
+
+/* RPC adicionales: devuelve true si el metodo es suyo (y entonces responde en reply_topic). */
+typedef bool (*tb_rpc_extension_t)(const char *json, size_t len, const char *reply_topic);
+void thingsboard_set_rpc_extension(tb_rpc_extension_t extension);
+
+/* Encola la respuesta a un RPC. Se puede llamar desde la tarea MQTT. */
+esp_err_t thingsboard_publish_rpc_reply(const char *topic, const char *json);

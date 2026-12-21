@@ -6,7 +6,10 @@
  *   que la cadena WiFi -> TLS -> MQTT funciona antes de tener ningun sensor).
  * - Expone funciones para publicar telemetria y atributos desde cualquier tarea.
  *
- * No hay RPC ni tarea propia de telemetria: cada componente de sensor publica lo suyo.
+ * - Recibe los RPC y los atributos compartidos y los pasa a quien se haya registrado
+ *   (thingsboard_set_order_receiver y thingsboard_set_rpc_extension).
+ *
+ * No hay tarea propia de telemetria: cada componente de sensor publica lo suyo.
  * La OTA por MQTT (thingsboard_ota.c) solo se compila con CONFIG_TB_OTA_ENABLE.
  */
 #include "thingsboard.h"
@@ -97,6 +100,94 @@ esp_err_t thingsboard_publish_float(const char *key, float value)
     return thingsboard_publish_telemetry(json);
 }
 
+/* ------------------------------------------------------------------ ordenes recibidas */
+
+#define TB_RPC_REQUEST_PREFIX   "v1/devices/me/rpc/request/"
+#define TB_RPC_RESPONSE_PREFIX  "v1/devices/me/rpc/response/"
+#define TB_SHARED_REQUEST_TOPIC  TB_ATTRIBUTES_TOPIC "/request/0"    // La OTA usa identificadores desde 1
+#define TB_SHARED_RESPONSE_TOPIC TB_ATTRIBUTES_TOPIC "/response/0"
+#define TB_RPC_ID_MAX_LEN       32
+
+static receptor_orden_tb_t s_receiver = NULL;
+static tb_rpc_extension_t s_extension = NULL;
+
+void thingsboard_set_order_receiver(receptor_orden_tb_t receiver)
+{
+    s_receiver = receiver;
+}
+
+void thingsboard_set_rpc_extension(tb_rpc_extension_t extension)
+{
+    s_extension = extension;
+}
+
+esp_err_t thingsboard_publish_rpc_reply(const char *topic, const char *json)
+{
+    if (topic == NULL || json == NULL) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    if (s_client == NULL || !s_connected) {
+        return ESP_ERR_INVALID_STATE;
+    }
+    // Se encola: publish() bloquearia la tarea del cliente MQTT
+    return (esp_mqtt_client_enqueue(s_client, topic, json, 0, TB_QOS, 0, true) < 0) ? ESP_FAIL : ESP_OK;
+}
+
+static void subscribe_orders(esp_mqtt_client_handle_t client)
+{
+    esp_mqtt_client_subscribe(client, TB_RPC_REQUEST_PREFIX "+", TB_QOS);
+    esp_mqtt_client_subscribe(client, TB_ATTRIBUTES_TOPIC, TB_QOS);
+    esp_mqtt_client_subscribe(client, TB_ATTRIBUTES_TOPIC "/response/+", TB_QOS);
+    esp_mqtt_client_enqueue(client, TB_SHARED_REQUEST_TOPIC,
+                            "{\"sharedKeys\":\"" TB_CLAVES_COMPARTIDAS "\"}", 0, TB_QOS, 0, true);
+}
+
+static bool topic_is(const esp_mqtt_event_handle_t event, const char *topic)
+{
+    return event->topic != NULL && event->topic_len == (int)strlen(topic) &&
+           memcmp(event->topic, topic, event->topic_len) == 0;
+}
+
+static void handle_rpc(const esp_mqtt_event_handle_t event)
+{
+    const int prefix_len = sizeof(TB_RPC_REQUEST_PREFIX) - 1;
+    const int id_len = event->topic_len - prefix_len;
+    if (id_len > TB_RPC_ID_MAX_LEN) {
+        return;
+    }
+    char reply_topic[sizeof(TB_RPC_RESPONSE_PREFIX) + TB_RPC_ID_MAX_LEN];
+    snprintf(reply_topic, sizeof(reply_topic), TB_RPC_RESPONSE_PREFIX "%.*s", id_len, event->topic + prefix_len);
+
+    const bool complete = event->data_len == event->total_data_len;
+    if (complete && s_extension != NULL && s_extension(event->data, event->data_len, reply_topic)) {
+        return;
+    }
+    orden_tb_t orden;
+    const bool ok = complete && s_receiver != NULL &&
+                    tb_interpretar_rpc(event->data, event->data_len, &orden) && s_receiver(&orden);
+    thingsboard_publish_rpc_reply(reply_topic, ok ? "{\"ok\":true}" : "{\"ok\":false}");
+}
+
+/* Devuelve true si el mensaje era solo para aqui. Los cambios de atributos compartidos devuelven
+   false porque la OTA tambien los necesita (fw_title, fw_version...). */
+static bool handle_order_data(const esp_mqtt_event_handle_t event)
+{
+    const int prefix_len = sizeof(TB_RPC_REQUEST_PREFIX) - 1;
+    if (event->topic != NULL && event->topic_len > prefix_len &&
+        memcmp(event->topic, TB_RPC_REQUEST_PREFIX, prefix_len) == 0) {
+        handle_rpc(event);
+        return true;
+    }
+    const bool initial = topic_is(event, TB_SHARED_RESPONSE_TOPIC);
+    if ((initial || topic_is(event, TB_ATTRIBUTES_TOPIC)) && event->data_len == event->total_data_len) {
+        orden_tb_t orden;
+        if (s_receiver != NULL && tb_interpretar_ajustes(event->data, event->data_len, initial, &orden)) {
+            s_receiver(&orden);
+        }
+    }
+    return initial;
+}
+
 /* ------------------------------------------------------------------ eventos MQTT */
 
 static void on_connected(esp_mqtt_client_handle_t client)
@@ -117,6 +208,8 @@ static void on_connected(esp_mqtt_client_handle_t client)
 #if CONFIG_TB_OTA_ENABLE
     tb_ota_on_connected(just_updated);
 #endif
+
+    subscribe_orders(client);
 
     app_events_post(APP_EVT_MQTT_CONNECTED, NULL, 0);
 }
@@ -156,12 +249,14 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
     case MQTT_EVENT_ERROR:
         on_error(event);
         break;
-#if CONFIG_TB_OTA_ENABLE
     case MQTT_EVENT_DATA:
-        // Sin OTA no hay suscripciones, asi que no llega ningun dato
+        if (handle_order_data(event)) {
+            break;
+        }
+#if CONFIG_TB_OTA_ENABLE
         tb_ota_handle_data(event);
-        break;
 #endif
+        break;
     default:
         break;
     }
@@ -182,6 +277,8 @@ esp_err_t thingsboard_mqtt_init(void)
         .broker.address.uri = CONFIG_TB_MQTT_URI,
         .broker.verification.crt_bundle_attach = esp_crt_bundle_attach,
         .credentials.username = CONFIG_TB_ACCESS_TOKEN,
+        .buffer.size = 2048,       // Un RPC con su texto cabe entero en un solo evento
+        .task.stack_size = 6144,   // Los RPC se interpretan (cJSON) en esta tarea
     };
 
     s_client = esp_mqtt_client_init(&mqtt_cfg);

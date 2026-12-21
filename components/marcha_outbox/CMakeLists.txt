@@ -1,2 +1,2 @@
-idf_component_register(SRCS "sc_outbox.c"
+idf_component_register(SRCS "marcha_outbox.c"
                        INCLUDE_DIRS "include")

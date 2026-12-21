@@ -17,3 +17,6 @@ CONFIG_HTTPD_MAX_REQ_HDR_LEN=2048
 # OLED SSD1306 128x64 por I2C (SDA=21, SCL=22), sin pin de reset.
 # El valor por defecto del driver (GPIO15) es un pin de arranque (strapping).
 CONFIG_RESET_GPIO=-1
+
+# La pantalla va montada al reves en la muleta: se gira 180 grados
+CONFIG_FLIP=y

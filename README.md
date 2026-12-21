@@ -13,7 +13,7 @@ Con la colaboración del **Centro de Esclerosis Múltiple Alicia Koplowitz**.
 
 | | |
 | --- | --- |
-| Versión del firmware | 0.3.0 |
+| Versión del firmware | 0.4.0 |
 | Plataforma | ESP32 (ESP-IDF 5.3.1, FreeRTOS) |
 | Nube | ThingsBoard Cloud (Europa) por MQTT sobre TLS |
 | Estado | Prototipo académico. **No validado para uso clínico ni para emergencias reales** |
@@ -70,6 +70,8 @@ Construir una muleta que registre **de forma objetiva y continua** cómo camina 
 | RF-05 | Enviar los datos a la nube | MQTT a ThingsBoard por el Wi-Fi de casa o el del móvil |
 | RF-06 | Comparar con una línea base personal | Dos primeras semanas de uso, calculada en ThingsBoard |
 | RF-07 | Avisar a cuidadores y profesionales | Panel de ThingsBoard, bot de Telegram y app MARCHA |
+| RF-08 | Avisos y recordatorios en la muleta | Avisos desde ThingsBoard y hasta 8 alarmas programadas, con zumbador, vibración y texto en la OLED |
+| RF-09 | Pruebas guiadas a distancia | Tests remotos de apoyos, velocidad y fuerza |
 | RNF-01 | Eficiencia energética | *Deep sleep* tras 120 s sin movimiento; GPS apagado salvo en un SOS |
 | RNF-02 | Configuración sin programar | Punto de acceso Wi-Fi con portal web |
 | RNF-03 | Actualización remota | OTA por MQTT con vuelta atrás |
@@ -97,15 +99,27 @@ El grupo descartó el sensor de luz (LDR) y el módulo GSM/LTE por presupuesto, 
   - **Pulsador SOS:** en el lateral izquierdo, atrás.
   - **Pulsador AUX:** en el lateral derecho, delante.
 - **Caja trasera:** blanca, enganchada detrás del tubo. Contiene la ESP32, la IMU, el GPS, el zumbador, el motor de vibración y la batería externa.
-- **Logo en relieve:** el logo está disponible en STL para añadirlo al modelo de la muleta ([docs/3d](docs/3d)).
+- **Piezas impresas en 3D:** todos los modelos están en [docs/STL](docs/STL).
 
-| Fichero | Medidas (mm) | Uso |
-| --- | --- | --- |
-| [MARCHA_logo_imprimible_placa.stl](docs/3d/MARCHA_logo_imprimible_placa.stl) | 160 × 53 × 3,5 | Placa para imprimir y pegar |
-| [MARCHA_logo_imprimible_relieve.stl](docs/3d/MARCHA_logo_imprimible_relieve.stl) | 150 × 43 × 1,5 | Relieve o grabado en el modelo |
-| [MARCHA_logo_completo_relieve.stl](docs/3d/MARCHA_logo_completo_relieve.stl) | 150 × 48 × 1,5 | Logo con el lema; trazos demasiado finos para imprimir a este tamaño |
+| Pieza | Medidas del modelo (X × Y × Z) |
+| --- | --- |
+| [Mango Parte Superior](docs/STL/Mango%20Parte%20Superior.stl) | 124,0 × 39,4 × 34,7 |
+| [Mango Parte Inferior](docs/STL/Mango%20Parte%20Inferior.stl) | 152,0 × 154,2 × 84,5 |
+| [Botón SOS](docs/STL/Boton%20SOS.stl) | 14,0 × 13,5 × 8,4 |
+| [Botón Auxiliar](docs/STL/Boton%20Auxiliar.stl) | 14,0 × 13,5 × 5,0 |
+| [Base SF](docs/STL/Base%20SF.stl) | 26,0 × 26,0 × 3,0 |
+| [Cubierta SF](docs/STL/Cubierta%20SF.stl) | 18,6 × 18,6 × 4,5 |
+| [Caja Proto](docs/STL/Caja%20Proto.stl) | 164,4 × 165,3 × 131,5 |
+| [Tapa Proto](docs/STL/Tapa%20Proto.stl) | 18,0 × 180,0 × 104,0 |
+| [Extensión Proto](docs/STL/Extension%20Proto.stl) | 104,0 × 155,0 × 25,0 |
+| [Extensión Tapa](docs/STL/Extension%20Tapa.stl) | 25,0 × 155,0 × 104,0 |
+| [Seguro Proto](docs/STL/Seguro%20Proto.stl) | 16,0 × 20,0 × 4,0 |
+| [Extensor Tornillo](docs/STL/Extensor%20Tornillo.stl) | 9,4 × 9,4 × 30,0 |
+| [Batería Protector](docs/STL/Bateria%20Protector.stl) | 93,5 × 144,5 × 13,0 |
+| [Logo MARCHA completo en relieve](docs/STL/MARCHA_logo_completo_relieve.stl) | 150,0 × 48,0 × 1,5 |
+| [Logo MARCHA recortado en relieve](docs/STL/MARCHA_logo_imprimible_relieve%20recortado.stl) | 37,2 × 41,5 × 1,5 |
 
-Pendiente: añadir los STL del mango y de la caja trasera.
+Las medidas salen de los propios ficheros. El formato STL no guarda la unidad; las piezas se diseñaron en milímetros.
 
 ### 3.2. Identidad visual
 
@@ -157,15 +171,16 @@ La muleta solo habla con ThingsBoard, por MQTT sobre TLS. ThingsBoard guarda los
 
 ![Módulos del firmware](docs/img/sysml-firmware.svg)
 
-Cada sensor y actuador es un componente de ESP-IDF independiente, dentro de `components/`. La lógica de la muleta está en [`sensor_hub`](components/sensor_hub/sensor_hub.c) y se reparte en tres tareas de FreeRTOS:
+Cada sensor y actuador es un componente de ESP-IDF independiente, dentro de `components/`. La lógica de la muleta está en [`sensor_hub`](components/sensor_hub/sensor_hub.c) y se reparte en cuatro tareas de FreeRTOS:
 
 | Tarea | Periodo | Prioridad | Función |
 | --- | --- | ---: | --- |
 | `sampling` | 20 ms (50 Hz) | 6 | Lee la IMU y el FSR y los pasa al algoritmo de marcha |
 | `control` | 100 ms | 5 | Botones, SOS, GPS, prueba de agarre, telemetría, pantalla y *deep sleep* |
 | `tb_net` | Por evento | 3 | Envía la cola de mensajes a ThingsBoard, con el SOS delante |
+| `remote` | 50 ms | 2 | Avisos, alarmas y tests remotos ([`marcha_remote`](components/marcha_remote/marcha_remote.c)) |
 
-Los mensajes que no se pueden enviar se guardan en [`sc_outbox`](components/sc_outbox/sc_outbox.c), una cola de 8 mensajes en memoria RTC. Sobreviven al *deep sleep* y a los reinicios, pero no a quitar la alimentación.
+Los mensajes que no se pueden enviar se guardan en [`marcha_outbox`](components/marcha_outbox/marcha_outbox.c), una cola de 8 mensajes en memoria RTC. Sobreviven al *deep sleep* y a los reinicios, pero no a quitar la alimentación.
 
 **Orden de arranque:** NVS → causa del arranque → bus I²C → OLED → sensores y botones → Wi-Fi → ThingsBoard y hora (SNTP). Los sensores arrancan antes que el Wi-Fi porque conectar puede tardar 15 s y un SOS no se debe perder.
 
@@ -180,16 +195,34 @@ El algoritmo está en [`gait.c`](components/gait/gait.c), sin dependencias del h
 
 Los umbrales son valores de partida y hay que ajustarlos caminando con la muleta.
 
-### 5.5. Línea base y evolución
+### 5.5. Control remoto: avisos, alarmas y tests
+
+Desde la versión 0.4.0, ThingsBoard puede enviar órdenes a la muleta por RPC (llamadas remotas) y por atributos compartidos:
+
+| Orden (RPC) | Qué hace en la muleta |
+| --- | --- |
+| `aviso` `{"zumbador":true,"vibrador":true,"texto":"…"}` | Suena o vibra y muestra el texto hasta que se confirma con AUX (como mucho 10 min) |
+| `parar_aviso` | Quita el aviso |
+| `marcha_signal` `{"text":"…"}` | Vibra 3 s y deja el texto (hasta 64 bytes) hasta pulsar AUX |
+| `marcha_alarm_list`, `_upsert`, `_delete` | Gestiona hasta 8 alarmas (una fecha, diarias o por días de la semana), guardadas en NVS |
+| `marcha_test_status`, `_start`, `_result`, `_finish`, `_cancel` | Tests guiados de apoyos (`steps`), velocidad (`speed`) y fuerza (`force`) |
+
+- **Atributos compartidos:** `intensidad_zumbador` e `intensidad_vibrador` (0 silencia; de 1 a 100 enciende) y `texto_oled`.
+- **Lo que publica:** el atributo `marcha_alarm_state` y la telemetría `marcha_test_result`.
+- **Confirmar un aviso:** mantener AUX 1 s borra el texto y apaga el zumbador y el motor.
+- **Prioridad del SOS:** corta cualquier aviso; mientras dura, las alarmas esperan.
+- **Muleta dormida:** sin Wi-Fi no recibe órdenes y el RPC caduca. Las alarmas sí suenan, porque están guardadas en la muleta.
+
+### 5.6. Línea base y evolución
 
 Las **dos primeras semanas** de uso forman la línea base de cada persona. Después, cada medida se compara con su propia línea base, no con una media general. El cálculo y los avisos por empeoramiento se hacen en **ThingsBoard**, no en la muleta. La configuración de ThingsBoard no está en este repositorio.
 
-### 5.6. Parámetros técnicos del firmware
+### 5.7. Parámetros técnicos del firmware
 
 | Parámetro | Valor configurado | Referencia |
 | --- | --- | --- |
 | ESP-IDF | 5.3.1 | [Guía del firmware](docs/firmware.md) |
-| Firmware | 0.3.0 | [version.txt](version.txt) |
+| Firmware | 0.4.0 | [version.txt](version.txt) |
 | Muestreo de la IMU y el FSR | 20 ms | [Kconfig](main/Kconfig.projbuild) |
 | Telemetría de marcha | Cada 30 s | [Kconfig](main/Kconfig.projbuild) |
 | Pulsación larga del SOS / AUX | 1 s / 3 s | [Kconfig](main/Kconfig.projbuild) |
@@ -197,7 +230,10 @@ Las **dos primeras semanas** de uso forman la línea base de cada persona. Despu
 | Prueba de agarre | 5 s | [Kconfig](main/Kconfig.projbuild) |
 | *Deep sleep* | Tras 120 s sin movimiento | [Kconfig](main/Kconfig.projbuild) |
 | Umbral de movimiento para despertar | 100 mg | [Kconfig](main/Kconfig.projbuild) |
-| Cola sin conexión | 8 mensajes de hasta 480 bytes | [sc_outbox.h](components/sc_outbox/include/sc_outbox.h) |
+| Cola sin conexión | 8 mensajes de hasta 480 bytes | [marcha_outbox.h](components/marcha_outbox/include/marcha_outbox.h) |
+| Alarmas programadas | Hasta 8, en NVS | [marcha_reminders.c](components/marcha_reminders/marcha_reminders.c) |
+| Aviso sin confirmar | Máximo 600 s | [Kconfig](components/marcha_tests/Kconfig.projbuild) |
+| Despertar antes de una alarma | 90 s más un 2 % del tiempo dormido | [marcha_remote.c](components/marcha_remote/marcha_remote.c) |
 | Bus I²C | 400 kHz | [board_pins.h](components/board_pins/include/board_pins.h) |
 | Servidor MQTT | `mqtts://mqtt.eu.thingsboard.cloud:8883` | [Kconfig](components/thingsboard/Kconfig.projbuild) |
 | Fragmento OTA | 4096 bytes | [Kconfig](components/thingsboard/Kconfig.projbuild) |
@@ -263,6 +299,9 @@ El prototipo se alimenta con una batería externa por el micro-USB de la placa. 
 | CU-07 | Consultar desde el móvil | Pedir los datos en la app MARCHA | El bot de Telegram devuelve la última telemetría | — |
 | CU-08 | Ahorrar energía | Dejar la muleta quieta 120 s | Se duerme; despierta al moverla o al pulsar SOS | — |
 | CU-09 | Actualizar el firmware | Asignar una versión nueva en ThingsBoard | La muleta la descarga, la verifica y se reinicia | — |
+| CU-10 | Avisar al paciente | El cuidador envía un aviso con texto | Suena o vibra y el texto aparece en la OLED hasta mantener AUX 1 s | — |
+| CU-11 | Recordatorio programado | Llega la hora de una alarma | Vibra y suena 3 s, aunque la muleta estuviera dormida | — |
+| CU-12 | Test guiado a distancia | Se inicia un test de apoyos o velocidad | La muleta mide y publica `marcha_test_result` | — |
 
 ## 8. Evidencias sobre la implementación de los retos de la asignatura
 
@@ -275,10 +314,10 @@ El prototipo se alimenta con una batería externa por el micro-USB de la placa. 
 | ↳ Alarmas y reglas | Sí, fuera del firmware | El firmware envía `sos`; las alarmas, la línea base y las respuestas a Telegram se hacen con la cadena de reglas, que no está en el repositorio |
 | Punto de acceso para configurar Wi-Fi y/u otros parámetros | Parcial | Configura el Wi-Fi; la zancada y los umbrales aún no (CU-01) |
 | Telegram unidireccional | Por confirmar | Previsto mediante las reglas de ThingsBoard (`sos == true` y `${maps}` en el mensaje); la regla no está en el repositorio |
-| Telegram bidireccional | Sí, fuera del firmware | La app consulta al bot `@Crutch_Smart_bot` (CU-07) |
+| Telegram bidireccional | Sí | La app consulta al bot `@Crutch_Smart_bot` (CU-07), y la muleta recibe avisos, alarmas y tests por RPC (CU-10 a CU-12). La cadena de reglas no está en el repositorio |
 | Bluetooth | No | No se utiliza |
 | Actualización remota de firmware (OTA) | Sí, desactivada por defecto | OTA por MQTT con verificación SHA-256 y vuelta atrás (CU-09) |
-| Estrategias de ahorro de consumo | Sí | *Deep sleep*, despertar por movimiento o SOS, GPS y OLED apagados (CU-08) |
+| Estrategias de ahorro de consumo | Sí | *Deep sleep*, despertar por movimiento, SOS o temporizador de alarma, GPS y OLED apagados (CU-08) |
 
 ### 8.0. Trazabilidad de los retos en el código fuente
 
@@ -288,11 +327,12 @@ El prototipo se alimenta con una batería externa por el micro-USB de la placa. 
 | Algoritmo de marcha | [gait.c](components/gait/gait.c) |
 | Actuadores | [Zumbador y motor](components/actuators/actuators.c), [OLED](components/oled_display/oled_display.c) |
 | Lógica y tareas | [sensor_hub.c](components/sensor_hub/sensor_hub.c), [main.c](main/main.c) |
-| IoT | [Cliente MQTT](components/thingsboard/thingsboard_mqtt.c), [cola persistente](components/sc_outbox/sc_outbox.c) |
+| IoT | [Cliente MQTT](components/thingsboard/thingsboard_mqtt.c), [cola persistente](components/marcha_outbox/marcha_outbox.c), [órdenes por RPC](components/thingsboard/tb_control.c) |
 | Access Point | [Gestor Wi-Fi](components/wifi_manager/wifi_manager.c), [portal](components/web_portal/web_portal.c), [NVS](components/config_store/config_store.c) |
 | OTA | [Descarga por MQTT](components/thingsboard/thingsboard_ota.c), [escritura en flash](components/ota_update/ota_update.c), [particiones](Partitions.csv) |
 | Ahorro de energía | [power_manager.c](components/power_manager/power_manager.c) |
 | Hora | [time_sync.c](components/time_sync/time_sync.c) |
+| Avisos, alarmas y tests | [marcha_remote](components/marcha_remote/marcha_remote.c), [avisos](components/avisos/avisos.c), [alarmas](components/marcha_reminders/marcha_reminders.c), [tests](components/marcha_tests/marcha_tests.c) |
 | App y Telegram | [App MARCHA](docs/app/marcha-app.html) |
 
 ### 8.1. Punto de acceso y configuración
@@ -337,7 +377,7 @@ La [app MARCHA](docs/app/marcha-app.html) es una página web para el cuidador, t
 2. La integración de ThingsBoard con Telegram y la cadena de reglas procesan la petición.
 3. La respuesta llega como `SC_REPLY {…}`. Si tarda más de 25 s, la app avisa.
 
-La app también gestiona recordatorios y preferencias (intensidad de vibración y zumbador), y puede guardarlos en ThingsBoard (`op: "settings"`). **El firmware v0.3.0 todavía no recibe órdenes de ThingsBoard**, así que los avisos y ajustes no llegan a la muleta.
+La app también gestiona recordatorios y preferencias (intensidad de vibración y zumbador) y los guarda en ThingsBoard (`op: "settings"`). Desde la versión 0.4.0, el firmware usa los mismos métodos RPC y atributos que la app, así que los avisos, alarmas, tests e intensidades llegan a la muleta (sección 5.5).
 
 > **Seguridad:** el `API_ID` y el `API_HASH` de Telegram se han quitado de la copia del repositorio. Para usar la app hay que poner los vuestros, de [my.telegram.org](https://my.telegram.org), en una copia local. La contraseña de la pantalla de telemetría es solo un bloqueo visual para la exposición.
 
@@ -365,6 +405,8 @@ La app también gestiona recordatorios y preferencias (intensidad de vibración 
 
 Tras **120 s sin movimiento**, la muleta guarda la ventana de datos en curso, intenta vaciar la cola, apaga el GPS y la OLED, activa la detección de movimiento de la IMU y entra en *deep sleep*. Despierta al **moverla** (INT1 → GPIO34) o al **pulsar SOS** (GPIO33). No se duerme durante un SOS, durante una prueba de agarre o con un botón pulsado. El GPS solo se enciende durante un SOS. Para hacer pruebas en la mesa, el *deep sleep* se puede desactivar en `menuconfig` → *MARCHA - Energia*.
 
+**Con alarmas programadas**, la muleta también despierta sola antes de la siguiente, con 90 s de margen más un 2 % del tiempo dormido, porque el reloj interno se desvía. No se duerme si falta menos de 3 min para una alarma, durante un test remoto ni en los 10 min siguientes a un aviso sin confirmar.
+
 Al despertar con el SOS, el arranque tarda un poco, así que hay que mantener el botón unos 1,5 s.
 
 ## 9. Pruebas realizadas
@@ -372,6 +414,8 @@ Al despertar con el SOS, el arranque tarda un poco, así que hay que mantener el
 | Prueba | Resultado |
 | --- | --- |
 | Algoritmo de marcha en el PC ([test/host](test/host)) | 36 de 36 comprobaciones correctas |
+| Motor de tests remotos en el PC | Correcto: duración, pausa, cancelación, contador, límites y exclusividad |
+| Órdenes RPC, avisos y alarmas en el PC | Incluidas en [test_rpc.c](test/host/test_rpc.c); necesitan el cJSON de ESP-IDF (`IDF_PATH`) |
 | Pulsadores, IMU y FSR en el banco de pruebas | Funcionan. La IMU responde en 0x1C |
 | SOS de extremo a extremo | El mensaje llega a ThingsBoard |
 | GPS en interior | Llega a obtener posición, pero con pocos satélites y poca precisión (HDOP alto) |
@@ -389,7 +433,9 @@ Al despertar con el SOS, el arranque tarda un poco, así que hay que mantener el
 | Sin conexión móvil | El SOS solo sale con Wi-Fi | Módulo GSM/LTE |
 | IMU sin giroscopio (MMA845x) | No se mide el giro de la muleta en cada paso | IMU con giroscopio, como el MPU-6050 |
 | Sin detección de caídas | Hay que pulsar el SOS | Detectarlas con la IMU |
-| El firmware no recibe órdenes | Los avisos y ajustes de la app no llegan a la muleta | Añadir RPC y atributos compartidos en el firmware |
+| Muleta dormida sin Wi-Fi | Un aviso enviado mientras duerme caduca | Guardar los avisos pendientes en ThingsBoard y reenviarlos al conectar |
+| Test de fuerza desactivado | Responde en newtons y el FSR solo mide un porcentaje | Medir con una báscula a cuántos newtons equivale el 100 % y ponerlo en `menuconfig` |
+| Intensidades sin niveles intermedios | El zumbador y el motor solo se encienden o se apagan | Controlarlos por PWM |
 | Portal limitado al Wi-Fi | La zancada y los umbrales no se configuran | Ampliar el formulario del portal |
 | FSR saturado con 10 kΩ | Menos resolución con apoyos fuertes | Resistencia de 2,2 kΩ, disco rígido sobre el sensor y recalibrar en la muleta |
 | Umbrales sin ajustar | Posibles errores al contar apoyos | Ajustarlos con registros reales |
@@ -461,12 +507,12 @@ Más detalle en la [guía del firmware](docs/firmware.md). La [presentación 3D]
 MARCHA/
 ├── main/                  Arranque y menús de configuración
 ├── components/            Un componente por sensor, actuador o servicio
-├── test/host/             Pruebas del algoritmo de marcha en el PC
+├── test/host/             Pruebas en el PC: marcha, tests remotos, RPC y alarmas
 ├── docs/
 │   ├── firmware.md        Guía del firmware
 │   ├── app/               App MARCHA (sin credenciales de Telegram)
 │   ├── presentacion/      Presentación 3D
-│   ├── 3d/                Logo en STL
+│   ├── STL/               Piezas impresas en 3D y logo
 │   ├── diagramas/         Fuentes de los diagramas y del esquema
 │   └── img/               Imágenes de esta memoria
 ├── Partitions.csv         Tabla de particiones con dos ranuras OTA

@@ -1,20 +1,20 @@
-#include "sc_outbox.h"
+#include "marcha_outbox.h"
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
 #include "esp_attr.h"
 #include "esp_log.h"
 
-static const char *TAG = "sc_outbox";
+static const char *TAG = "marcha_outbox";
 
 /* La "firma" depende del tamano de la estructura: si cambia, lo guardado no se usa */
-#define SC_OUTBOX_MAGIC (0x5C0B0000u ^ ((uint32_t)SC_OUTBOX_SLOTS << 12) ^ (uint32_t)SC_OUTBOX_MSG_MAX)
+#define MARCHA_OUTBOX_MAGIC (0x5C0B0000u ^ ((uint32_t)MARCHA_OUTBOX_SLOTS << 12) ^ (uint32_t)MARCHA_OUTBOX_MSG_MAX)
 
 typedef struct {
     uint32_t id;
     uint16_t len;
     uint8_t  urgent;
-    char     json[SC_OUTBOX_MSG_MAX];
+    char     json[MARCHA_OUTBOX_MSG_MAX];
 } slot_t;
 
 typedef struct {
@@ -22,7 +22,7 @@ typedef struct {
     uint32_t next_id;
     uint32_t dropped;
     uint16_t count;
-    slot_t   slot[SC_OUTBOX_SLOTS];    // slot[0] = el siguiente que se envia
+    slot_t   slot[MARCHA_OUTBOX_SLOTS];    // slot[0] = el siguiente que se envia
 } outbox_rtc_t;
 
 /* Sin inicializar a proposito: al encender contiene basura y se descarta por la firma */
@@ -31,13 +31,13 @@ static SemaphoreHandle_t s_lock = NULL;
 
 static bool slot_valid(const slot_t *s)
 {
-    return s->len > 0 && s->len < SC_OUTBOX_MSG_MAX && s->json[s->len] == '\0' &&
+    return s->len > 0 && s->len < MARCHA_OUTBOX_MSG_MAX && s->json[s->len] == '\0' &&
            s->json[0] == '{' && strlen(s->json) == s->len;
 }
 
 static bool box_valid(void)
 {
-    if (s_box.magic != SC_OUTBOX_MAGIC || s_box.count > SC_OUTBOX_SLOTS) {
+    if (s_box.magic != MARCHA_OUTBOX_MAGIC || s_box.count > MARCHA_OUTBOX_SLOTS) {
         return false;
     }
     for (int i = 0; i < s_box.count; i++) {
@@ -48,7 +48,7 @@ static bool box_valid(void)
     return true;
 }
 
-esp_err_t sc_outbox_init(void)
+esp_err_t marcha_outbox_init(void)
 {
     if (s_lock != NULL) {
         return ESP_OK;
@@ -63,7 +63,7 @@ esp_err_t sc_outbox_init(void)
         }
     } else {
         memset(&s_box, 0, sizeof(s_box));
-        s_box.magic = SC_OUTBOX_MAGIC;
+        s_box.magic = MARCHA_OUTBOX_MAGIC;
         s_box.next_id = 1;
     }
     return ESP_OK;
@@ -79,7 +79,7 @@ static void remove_at(int i)
     s_box.count--;
 }
 
-esp_err_t sc_outbox_push(const char *json, bool urgent)
+esp_err_t marcha_outbox_push(const char *json, bool urgent)
 {
     if (s_lock == NULL) {
         return ESP_ERR_INVALID_STATE;
@@ -88,12 +88,12 @@ esp_err_t sc_outbox_push(const char *json, bool urgent)
         return ESP_ERR_INVALID_ARG;
     }
     size_t len = strlen(json);
-    if (len >= SC_OUTBOX_MSG_MAX) {
+    if (len >= MARCHA_OUTBOX_MSG_MAX) {
         return ESP_ERR_INVALID_SIZE;
     }
 
     xSemaphoreTake(s_lock, portMAX_DELAY);
-    if (s_box.count == SC_OUTBOX_SLOTS) {
+    if (s_box.count == MARCHA_OUTBOX_SLOTS) {
         /* Llena: fuera el normal mas antiguo; si todos son urgentes, el urgente mas antiguo */
         int victim = 0;
         for (int i = 0; i < s_box.count; i++) {
@@ -136,7 +136,7 @@ esp_err_t sc_outbox_push(const char *json, bool urgent)
     return ESP_OK;
 }
 
-bool sc_outbox_peek(char *out, size_t out_len, uint32_t *id, bool *urgent)
+bool marcha_outbox_peek(char *out, size_t out_len, uint32_t *id, bool *urgent)
 {
     if (s_lock == NULL || out == NULL || out_len == 0) {
         return false;
@@ -154,7 +154,7 @@ bool sc_outbox_peek(char *out, size_t out_len, uint32_t *id, bool *urgent)
     return found;
 }
 
-void sc_outbox_remove(uint32_t id)
+void marcha_outbox_remove(uint32_t id)
 {
     if (s_lock == NULL) {
         return;
@@ -169,7 +169,7 @@ void sc_outbox_remove(uint32_t id)
     xSemaphoreGive(s_lock);
 }
 
-int sc_outbox_count(void)
+int marcha_outbox_count(void)
 {
     if (s_lock == NULL) {
         return 0;
@@ -180,7 +180,7 @@ int sc_outbox_count(void)
     return n;
 }
 
-uint32_t sc_outbox_dropped(void)
+uint32_t marcha_outbox_dropped(void)
 {
     return s_box.dropped;
 }

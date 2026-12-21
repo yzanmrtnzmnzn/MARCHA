@@ -1,0 +1,41 @@
+menu "MARCHA - Avisos, alarmas y tests remotos"
+
+    config MARCHA_REMOTE_ALERT_OUTPUTS_READY
+        bool "Permitir senales y alarmas remotas (motor y zumbador)"
+        default y
+        help
+            Sin esta opcion, marcha_signal responde hardware_not_confirmed y las alarmas se
+            guardan pero no suenan.
+
+    config MARCHA_AVISO_MAX_S
+        int "Segundos maximos de zumbador o motor si nadie confirma el aviso (0 = sin limite)"
+        range 0 3600
+        default 600
+        help
+            Pasado este tiempo se apagan las salidas (el texto sigue en la pantalla) y la
+            muleta puede volver a dormirse.
+
+    config MARCHA_TEST_MOTION_READY
+        bool "Permitir los tests remotos de apoyos y velocidad"
+        default y
+        help
+            Usan los apoyos que cuenta el algoritmo de marcha (gait). Los apoyos de la muleta no
+            equivalen necesariamente a los pasos anatomicos del paciente.
+
+    config MARCHA_TEST_FORCE_READY
+        bool "Permitir el test remoto de fuerza (N)"
+        default n
+        help
+            El test responde en newtons y el FSR solo da un porcentaje. Activalo cuando hayas
+            medido con una bascula cuantos newtons son el 100 % de la calibracion.
+
+    config MARCHA_FSR_FULL_SCALE_N
+        int "Newtons al 100 % de la calibracion del FSR (0 = sin medir)"
+        depends on MARCHA_TEST_FORCE_READY
+        range 0 2000
+        default 0
+        help
+            Con 0 el test responde sensor_not_ready. La conversion es lineal y la respuesta
+            del FSR402 no lo es: es una estimacion, no una medida clinica.
+
+endmenu

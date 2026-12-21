@@ -9,6 +9,7 @@
  * Durante el sueno el pin EN del GPS (GPIO25) se mantiene a nivel bajo (GPS apagado).
  */
 #include <stdbool.h>
+#include <stdint.h>
 #include "esp_err.h"
 
 typedef enum {
@@ -31,6 +32,9 @@ const char  *power_manager_boot_cause_str(void);
 
 /* Numero de veces que se ha despertado del deep sleep desde el ultimo encendido. */
 unsigned power_manager_wake_count(void);
+
+/* Anade el temporizador como otra fuente para despertar en el siguiente deep sleep (0 = no). */
+void power_manager_set_timer_wakeup(uint32_t seconds);
 
 /* Duerme hasta que se pulse SOS o (si imu_wake) se active INT1. Apaga el WiFi antes.
    No vuelve: al despertar el ESP32 arranca de nuevo desde app_main. */

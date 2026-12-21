@@ -25,7 +25,8 @@
 #include "gps.h"
 #include "imu.h"
 #include "oled_display.h"
-#include "sc_outbox.h"
+#include "marcha_outbox.h"
+#include "marcha_remote.h"
 #include "power_manager.h"
 #include "thingsboard.h"
 #include "time_sync.h"
@@ -55,17 +56,18 @@ static const char *TAG = "sensor_hub";
 
 #define IMU_REINIT_ERRORS   250     // ~5 s de lecturas fallidas seguidas -> reiniciar el IMU
 #define SLEEP_WARN_S        10      // Aviso en la pantalla antes de dormir
+#define AVISO_CONFIRM_MS    1000    // AUX mantenido para confirmar un aviso remoto
 #define NET_GAP_MS          200     // Pausa entre publicaciones (limites de ThingsBoard Cloud)
 #define STATS_SAVE_WINDOWS  10      // Guardar apoyos_total en NVS cada N ventanas
 #define STATS_NVS_NS        "sc_stats"
 #define STATS_NVS_KEY       "apoyos_total"
 
-#define WINDOW_MS   ((uint32_t)CONFIG_SC_TELEMETRY_PERIOD_S * 1000u)
-#define SOS_RESEND_MS ((uint32_t)CONFIG_SC_SOS_RESEND_S * 1000u)
-#define SOS_DURATION_MS ((uint32_t)CONFIG_SC_SOS_DURATION_S * 1000u)
-#define GRIP_MEASURE_MS ((uint32_t)CONFIG_SC_GRIP_TEST_S * 1000u)
+#define WINDOW_MS   ((uint32_t)CONFIG_MARCHA_TELEMETRY_PERIOD_S * 1000u)
+#define SOS_RESEND_MS ((uint32_t)CONFIG_MARCHA_SOS_RESEND_S * 1000u)
+#define SOS_DURATION_MS ((uint32_t)CONFIG_MARCHA_SOS_DURATION_S * 1000u)
+#define GRIP_MEASURE_MS ((uint32_t)CONFIG_MARCHA_GRIP_TEST_S * 1000u)
 
-#if CONFIG_SC_DEEP_SLEEP_ENABLE
+#if CONFIG_MARCHA_DEEP_SLEEP_ENABLE
 #define SLEEP_FEATURE true
 #else
 #define SLEEP_FEATURE false
@@ -145,6 +147,14 @@ static int s_ui_page = 0;
 static char s_ui_cache[8][17];
 static char s_ui_msg[17] = "";
 static uint32_t s_ui_msg_until = 0;
+
+/* Avisos remotos: que se ha pedido a actuators y la pulsacion de AUX que los confirma */
+static bool s_aviso_buzzer = false;
+static bool s_aviso_motor = false;
+static bool s_aux_prev = false;
+static bool s_aux_is_aviso = false;     // La pulsacion en curso es para un aviso: no cambia de pantalla
+static uint32_t s_aux_aviso_id = 0;
+static uint32_t s_aux_since = 0;
 
 static inline uint32_t now_ms(void)
 {
@@ -253,7 +263,7 @@ static void enqueue(jb_t *j, bool urgent)
         ESP_LOGE(TAG, "Mensaje demasiado largo: no se envia");
         return;
     }
-    esp_err_t err = sc_outbox_push(j->buf, urgent);
+    esp_err_t err = marcha_outbox_push(j->buf, urgent);
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "No se pudo encolar el mensaje (%s)", esp_err_to_name(err));
     }
@@ -309,7 +319,7 @@ static void on_shutdown(void)
 
 static void sampling_task(void *arg)
 {
-    TickType_t period = pdMS_TO_TICKS(CONFIG_SC_SAMPLE_PERIOD_MS);
+    TickType_t period = pdMS_TO_TICKS(CONFIG_MARCHA_SAMPLE_PERIOD_MS);
     if (period == 0) {
         period = 1;
     }
@@ -373,12 +383,87 @@ static void sampling_task(void *arg)
                 }
             }
         }
+        const uint32_t remote_apoyos = s_apoyos_total;
         xSemaphoreGive(s_lock);
+
+        float force_n = NAN;
+#if CONFIG_MARCHA_TEST_FORCE_READY
+        if (fsr_ok && fr.load_pct >= 0.0f) {
+            force_n = fr.load_pct * CONFIG_MARCHA_FSR_FULL_SCALE_N / 100.0f;
+        }
+#endif
+        marcha_remote_sample(force_n, remote_apoyos);
 
         if (apoyo || moving) {
             s_last_activity_ms = t;
         }
     }
+}
+
+/* ------------------------------------------------------------------ avisos remotos */
+
+static bool aviso_blocked(void)
+{
+    return s_sos_active || s_grip != GRIP_IDLE;
+}
+
+/* Un SOS o una prueba de agarre necesitan los actuadores: corta el aviso que estuviera sonando */
+static void aviso_release_outputs(void)
+{
+    marcha_remote_set_blocked(true);
+    if (s_aviso_buzzer || s_aviso_motor) {
+        actuators_stop();
+        s_aviso_buzzer = false;
+        s_aviso_motor = false;
+    }
+}
+
+static void aviso_outputs(void)
+{
+    const bool blocked = aviso_blocked();
+    marcha_remote_set_blocked(blocked);
+    if (!s_mod.actuators) {
+        return;
+    }
+    bool buzzer = false, motor = false;
+    if (!blocked) {
+        marcha_remote_get_outputs(&buzzer, &motor);
+    }
+    if (buzzer == s_aviso_buzzer && motor == s_aviso_motor) {
+        return;
+    }
+    if (s_aviso_buzzer || s_aviso_motor) {
+        actuators_stop();
+    }
+    if (buzzer || motor) {
+        /* Continuo hasta actuators_stop(): 255 pulsos de 60 s sin pausa */
+        const act_pattern_t p = { .repeat = 255, .on_ms = 60000, .off_ms = 0, .buzzer = buzzer, .motor = motor };
+        if (actuators_play(&p) != ESP_OK) {
+            return;   // Cola llena: se reintenta en la siguiente vuelta
+        }
+    }
+    s_aviso_buzzer = buzzer;
+    s_aviso_motor = motor;
+}
+
+/* AUX mantenido 1 s confirma el aviso. El componente buttons no cambia: solo se lee su estado. */
+static void aviso_tick(uint32_t t)
+{
+    aviso_outputs();
+
+    const bool pressed = s_mod.buttons && buttons_is_pressed(BUTTON_AUX);
+    const uint32_t id = aviso_blocked() ? 0 : marcha_remote_aviso_id();
+    if (pressed && !s_aux_prev) {
+        s_aux_is_aviso = (id != 0);
+        s_aux_aviso_id = id;
+        s_aux_since = t;
+    } else if (pressed && s_aux_aviso_id != 0 && id == s_aux_aviso_id &&
+               reached(t, s_aux_since + AVISO_CONFIRM_MS)) {
+        marcha_remote_confirm(id);
+        s_aux_aviso_id = 0;
+        ESP_LOGI(TAG, "Aviso confirmado con AUX");
+    }
+    s_aux_prev = pressed;
 }
 
 /* ------------------------------------------------------------------ GPS */
@@ -395,7 +480,7 @@ static void gps_on(uint32_t t)
 
 static void gps_off_if_unused(void)
 {
-#if !CONFIG_SC_GPS_ALWAYS_ON
+#if !CONFIG_MARCHA_GPS_ALWAYS_ON
     if (s_mod.gps && gps_is_powered() && !s_sos_active) {
         gps_power(false);
         s_gps_cmd_pending = false;
@@ -477,7 +562,7 @@ static void gps_tick(uint32_t t)
 
 static void send_sos(const char *evento)
 {
-    char buf[SC_OUTBOX_MSG_MAX];
+    char buf[MARCHA_OUTBOX_MSG_MAX];
     jb_t j;
     jb_begin(&j, buf, sizeof(buf), true);
     jb_bool(&j, "sos", true);
@@ -513,6 +598,7 @@ static void sos_start(uint32_t t)
 {
     bool repeat = s_sos_active;
     s_sos_active = true;
+    aviso_release_outputs();
     s_sos_start_ms = t;
     s_sos_next_ms = t + SOS_RESEND_MS;
     if (!repeat) {
@@ -531,7 +617,7 @@ static void sos_stop(const char *reason)
         return;
     }
     s_sos_active = false;
-    char buf[SC_OUTBOX_MSG_MAX];
+    char buf[MARCHA_OUTBOX_MSG_MAX];
     jb_t j;
     jb_begin(&j, buf, sizeof(buf), true);
     jb_bool(&j, "sos", false);
@@ -584,6 +670,7 @@ static void grip_start(uint32_t t)
         ui_message("FSR no presente", 3000);
         return;
     }
+    aviso_release_outputs();
     s_grip = GRIP_COUNTDOWN;
     s_grip_t0 = t;
     s_grip_busy = true;
@@ -632,7 +719,7 @@ static void grip_tick(uint32_t t)
             float pct = s_grip_max_pct;
             xSemaphoreGive(s_lock);
 
-            char buf[SC_OUTBOX_MSG_MAX];
+            char buf[MARCHA_OUTBOX_MSG_MAX];
             jb_t j;
             jb_begin(&j, buf, sizeof(buf), true);
             jb_int(&j, "agarre_max_mv", mv);
@@ -692,6 +779,12 @@ static void handle_button(const hub_event_t *ev, uint32_t t)
         return;
     }
 
+    /* AUX con un aviso remoto en pantalla: solo sirve para confirmarlo (ver aviso_tick) */
+    if (s_aux_is_aviso || (!aviso_blocked() && marcha_remote_aviso_id() != 0)) {
+        s_aux_is_aviso = false;
+        return;
+    }
+
     /* AUX */
     if (ev->evt == BUTTON_EVT_SHORT) {
         if (s_sos_active) {
@@ -727,7 +820,7 @@ static void send_window(uint32_t t)
     total = s_apoyos_total;
     xSemaphoreGive(s_lock);
 
-    char buf[SC_OUTBOX_MSG_MAX];
+    char buf[MARCHA_OUTBOX_MSG_MAX];
     jb_t j;
     jb_begin(&j, buf, sizeof(buf), true);
     jb_int(&j, "apoyos", w.apoyos);
@@ -770,7 +863,7 @@ static void send_window(uint32_t t)
 
 static esp_err_t publish_attributes(void)
 {
-    char buf[SC_OUTBOX_MSG_MAX];
+    char buf[MARCHA_OUTBOX_MSG_MAX];
     jb_t j;
     jb_begin(&j, buf, sizeof(buf), false);
     jb_str(&j, "imu_chip", s_mod.imu ? imu_chip_name() : "ninguno");
@@ -790,9 +883,9 @@ static esp_err_t publish_attributes(void)
     jb_str(&j, "causa_arranque", power_manager_boot_cause_str());
     jb_int(&j, "despertares", power_manager_wake_count());
     jb_bool(&j, "deep_sleep", SLEEP_FEATURE && s_auto_sleep && s_mod.imu);
-    jb_int(&j, "sleep_inactividad_s", CONFIG_SC_SLEEP_IDLE_S);
-    jb_int(&j, "telemetria_s", CONFIG_SC_TELEMETRY_PERIOD_S);
-    jb_int(&j, "cola_descartados", sc_outbox_dropped());
+    jb_int(&j, "sleep_inactividad_s", CONFIG_MARCHA_SLEEP_IDLE_S);
+    jb_int(&j, "telemetria_s", CONFIG_MARCHA_TELEMETRY_PERIOD_S);
+    jb_int(&j, "cola_descartados", marcha_outbox_dropped());
     if (!jb_end(&j)) {
         return ESP_ERR_INVALID_SIZE;
     }
@@ -809,7 +902,7 @@ static void on_mqtt_connected(void *arg, esp_event_base_t base, int32_t id, void
 
 static void net_task(void *arg)
 {
-    static char buf[SC_OUTBOX_MSG_MAX];   // Solo la usa esta tarea
+    static char buf[MARCHA_OUTBOX_MSG_MAX];   // Solo la usa esta tarea
 
     while (1) {
         if (!thingsboard_is_connected()) {
@@ -823,12 +916,12 @@ static void net_task(void *arg)
         }
         uint32_t id;
         bool urgent;
-        if (!sc_outbox_peek(buf, sizeof(buf), &id, &urgent)) {
+        if (!marcha_outbox_peek(buf, sizeof(buf), &id, &urgent)) {
             ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(1000));
             continue;
         }
         if (thingsboard_publish_telemetry(buf) == ESP_OK) {
-            sc_outbox_remove(id);
+            marcha_outbox_remove(id);
             if (urgent && s_mod.actuators && strstr(buf, "\"sos_evento\":\"inicio\"") != NULL) {
                 actuators_play(&ACT_PATTERN_SOS_SENT);   // El paciente nota que el SOS ha salido
             }
@@ -886,7 +979,7 @@ static void ui_status(char *out, size_t len, uint32_t t)
     } else if (s_sleep_in_s >= 0) {
         snprintf(out, len, "Dormir en %d s", s_sleep_in_s);
     } else {
-        int pending = sc_outbox_count();
+        int pending = marcha_outbox_count();
         if (pending > 0 && !thingsboard_is_connected()) {
             snprintf(out, len, "Pendientes: %d", pending);
         }
@@ -907,13 +1000,23 @@ static void ui_update(uint32_t t)
     xSemaphoreGive(s_lock);
 
     ui_status(l7, sizeof(l7), t);
+    char aviso[MARCHA_REMOTE_FILAS][17];
+    const bool show_aviso = !aviso_blocked() && marcha_remote_get_text(aviso);
 
     xSemaphoreTake(s_ui_lock, portMAX_DELAY);
     if (s_portal_mode) {
         /* Las lineas 2-5 son del portal (red, clave e IP del Access Point) */
         snprintf(l6, sizeof(l6), "Apoyos: %lu", (unsigned long)total);
-        ui_set(6, l6);
-        ui_set(7, l7);
+        ui_set(6, show_aviso ? aviso[0] : l6);
+        ui_set(7, show_aviso ? aviso[1] : l7);
+        xSemaphoreGive(s_ui_lock);
+        return;
+    }
+
+    if (show_aviso) {
+        for (int i = 0; i < MARCHA_REMOTE_FILAS; i++) {
+            ui_set(4 + i, aviso[i]);
+        }
         xSemaphoreGive(s_ui_lock);
         return;
     }
@@ -957,10 +1060,10 @@ static void ui_update(uint32_t t)
 
 /* ------------------------------------------------------------------ deep sleep */
 
-#if CONFIG_SC_DEEP_SLEEP_ENABLE
+#if CONFIG_MARCHA_DEEP_SLEEP_ENABLE
 static bool sleep_blocked(void)
 {
-    return s_sos_active || s_grip != GRIP_IDLE ||
+    return s_sos_active || s_grip != GRIP_IDLE || marcha_remote_busy() ||
            (s_mod.actuators && actuators_busy()) ||
            (s_mod.buttons && (buttons_is_pressed(BUTTON_SOS) || buttons_is_pressed(BUTTON_AUX))) ||
            uxQueueMessagesWaiting(s_events) > 0 ||
@@ -979,9 +1082,9 @@ static void resume_after_aborted_sleep(bool reinit_imu)
 
 static void enter_deep_sleep(void)
 {
-    ESP_LOGI(TAG, "%d s sin movimiento: preparando el deep sleep", CONFIG_SC_SLEEP_IDLE_S);
+    ESP_LOGI(TAG, "%d s sin movimiento: preparando el deep sleep", CONFIG_MARCHA_SLEEP_IDLE_S);
     s_paused = true;
-    vTaskDelay(pdMS_TO_TICKS(3 * CONFIG_SC_SAMPLE_PERIOD_MS + 20));   // Termina la muestra en curso
+    vTaskDelay(pdMS_TO_TICKS(3 * CONFIG_MARCHA_SAMPLE_PERIOD_MS + 20));   // Termina la muestra en curso
 
     send_window(now_ms());
     stats_save();
@@ -991,16 +1094,16 @@ static void enter_deep_sleep(void)
 
     /* Vaciar la cola si hay conexion (lo que no salga se queda en la memoria RTC) */
     uint32_t t0 = now_ms();
-    while (sc_outbox_count() > 0 && thingsboard_is_connected() &&
-           !reached(now_ms(), t0 + CONFIG_SC_SLEEP_FLUSH_TIMEOUT_S * 1000u)) {
+    while (marcha_outbox_count() > 0 && thingsboard_is_connected() &&
+           !reached(now_ms(), t0 + CONFIG_MARCHA_SLEEP_FLUSH_TIMEOUT_S * 1000u)) {
         xTaskNotifyGive(s_net_task);
         vTaskDelay(pdMS_TO_TICKS(100));
     }
     if (thingsboard_is_connected()) {
         vTaskDelay(pdMS_TO_TICKS(500));   // Ultimos bytes por TLS
     }
-    if (sc_outbox_count() > 0) {
-        ESP_LOGI(TAG, "Quedan %d mensajes en la cola: se enviaran al despertar", sc_outbox_count());
+    if (marcha_outbox_count() > 0) {
+        ESP_LOGI(TAG, "Quedan %d mensajes en la cola: se enviaran al despertar", marcha_outbox_count());
     }
 
     if (sleep_blocked()) {
@@ -1016,7 +1119,7 @@ static void enter_deep_sleep(void)
     }
 
     /* Despertar por movimiento: INT1 debe quedar a 0 antes de dormir */
-    if (imu_enable_wake_on_motion(CONFIG_SC_WOM_THRESHOLD_MG) != ESP_OK) {
+    if (imu_enable_wake_on_motion(CONFIG_MARCHA_WOM_THRESHOLD_MG) != ESP_OK) {
         ESP_LOGE(TAG, "No se pudo activar el wake-on-motion: no se duerme");
         resume_after_aborted_sleep(true);
         return;
@@ -1031,13 +1134,14 @@ static void enter_deep_sleep(void)
     }
 
     oled_display_power(false);
+    power_manager_set_timer_wakeup(marcha_remote_sleep_limit_s());
     power_manager_deep_sleep(true);   // No vuelve
 }
-#endif /* CONFIG_SC_DEEP_SLEEP_ENABLE */
+#endif /* CONFIG_MARCHA_DEEP_SLEEP_ENABLE */
 
 static void sleep_check(uint32_t t)
 {
-#if CONFIG_SC_DEEP_SLEEP_ENABLE
+#if CONFIG_MARCHA_DEEP_SLEEP_ENABLE
     s_sleep_in_s = -1;
     if (!s_auto_sleep || !s_mod.imu) {
         return;   // Sin IMU no se podria despertar con el movimiento
@@ -1050,7 +1154,7 @@ static void sleep_check(uint32_t t)
     if (idle < 0) {
         idle = 0;   // Otra tarea acaba de apuntar actividad
     }
-    const int32_t limit = CONFIG_SC_SLEEP_IDLE_S * 1000;
+    const int32_t limit = CONFIG_MARCHA_SLEEP_IDLE_S * 1000;
     if (idle >= limit) {
         enter_deep_sleep();
     } else if (idle + SLEEP_WARN_S * 1000 >= limit) {
@@ -1079,6 +1183,7 @@ static void control_task(void *arg)
         gps_tick(t);
         sos_tick(t);
         grip_tick(t);
+        aviso_tick(t);
 
         if (reached(t, next_window)) {
             send_window(t);
@@ -1115,10 +1220,10 @@ void sensor_hub_set_auto_sleep(bool enable, sensor_hub_sleep_veto_t veto)
     s_auto_sleep = enable;
     touch_activity();
     s_attrs_pending = true;
-#if CONFIG_SC_DEEP_SLEEP_ENABLE
+#if CONFIG_MARCHA_DEEP_SLEEP_ENABLE
     if (enable) {
         if (s_mod.imu) {
-            ESP_LOGI(TAG, "Deep sleep tras %d s sin movimiento", CONFIG_SC_SLEEP_IDLE_S);
+            ESP_LOGI(TAG, "Deep sleep tras %d s sin movimiento", CONFIG_MARCHA_SLEEP_IDLE_S);
         } else {
             ESP_LOGW(TAG, "Sin IMU no hay deep sleep (no se podria despertar con el movimiento)");
         }
@@ -1135,7 +1240,7 @@ esp_err_t sensor_hub_start(void)
     s_ui_lock = xSemaphoreCreateMutex();
     s_events = xQueueCreate(EVENT_QUEUE_LEN, sizeof(hub_event_t));
     ESP_RETURN_ON_FALSE(s_lock && s_ui_lock && s_events, ESP_ERR_NO_MEM, TAG, "sin memoria");
-    ESP_RETURN_ON_ERROR(sc_outbox_init(), TAG, "outbox");
+    ESP_RETURN_ON_ERROR(marcha_outbox_init(), TAG, "outbox");
     stats_load();
 
     s_boot_ms = now_ms();
@@ -1156,6 +1261,15 @@ esp_err_t sensor_hub_start(void)
     if (s_mod.fsr && !fsr_is_calibrated()) {
         ESP_LOGW(TAG, "FSR sin calibrar: los apoyos se detectan con el IMU y no se envia la carga. "
                       "Calibralo con el proyecto prueba_completa_sensores (paso 3)");
+    }
+
+    /* Avisos, alarmas y tests remotos: si fallan, el resto de la muleta sigue funcionando */
+    if (ESP_ERROR_CHECK_WITHOUT_ABORT(marcha_remote_start()) == ESP_OK) {
+        bool force = false;
+#if CONFIG_MARCHA_TEST_FORCE_READY
+        force = s_mod.fsr && fsr_is_calibrated() && CONFIG_MARCHA_FSR_FULL_SCALE_N > 0;
+#endif
+        marcha_remote_set_sensors(force, s_mod.imu || (s_mod.fsr && fsr_is_calibrated()));
     }
 
     gait_config_t gc = gait_default_config();

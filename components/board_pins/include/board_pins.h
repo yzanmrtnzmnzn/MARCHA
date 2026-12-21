@@ -2,7 +2,7 @@
 /*
  * Mapa de pines de MARCHA (placa AZ-Delivery ESP32 NodeMCU, WROOM-32).
  * Unico sitio donde se definen los GPIO: si se recablea algo, se cambia solo aqui.
- * Ver README.md (seccion 6) para el esquema completo.
+ * Ver docs/conexiones-y-pruebas.md para el esquema completo.
  */
 #include "sdkconfig.h"
 #include "driver/gpio.h"

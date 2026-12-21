@@ -91,6 +91,13 @@ unsigned power_manager_wake_count(void)
     return s_wake_count;
 }
 
+static uint32_t s_timer_wake_s = 0;
+
+void power_manager_set_timer_wakeup(uint32_t seconds)
+{
+    s_timer_wake_s = seconds;
+}
+
 void power_manager_deep_sleep(bool imu_wake)
 {
     esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_ALL);
@@ -103,6 +110,12 @@ void power_manager_deep_sleep(bool imu_wake)
     /* IMU: INT1 activa a nivel alto (GPIO34 no tiene resistencias internas) */
     if (imu_wake) {
         ESP_ERROR_CHECK(esp_sleep_enable_ext1_wakeup(1ULL << BOARD_IMU_INT1, ESP_EXT1_WAKEUP_ANY_HIGH));
+    }
+
+    /* Temporizador: despierta un poco antes de la proxima alarma */
+    if (s_timer_wake_s > 0) {
+        ESP_ERROR_CHECK(esp_sleep_enable_timer_wakeup((uint64_t)s_timer_wake_s * 1000000ULL));
+        ESP_LOGI(TAG, "Tambien despierta dentro de %lu s por una alarma", (unsigned long)s_timer_wake_s);
     }
 
     /* GPS apagado durante el sueno: EN a nivel bajo y retenido (GPIO25 es un pin RTC) */

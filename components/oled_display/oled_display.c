@@ -1,3 +1,5 @@
+//TODO
+
 #include "oled_display.h"
 #include <stdbool.h>
 #include <stdio.h>
@@ -25,9 +27,6 @@ static const char *TAG = "oled_display";
 #endif
 
 #define OLED_COLS 16    // Caracteres por linea con la fuente 8x8
-
-/* Orientacion del panel: 1 = girado 180 grados (como esta montado en la muleta), 0 = normal */
-#define OLED_FLIP 1
 
 static SSD1306_t s_oled;
 static bool s_present = false;
@@ -92,8 +91,9 @@ esp_err_t oled_display_init(void)
     }
     s_oled._i2c_bus_handle = i2c_bus_get();
     i2c_device_add(&s_oled, I2C_NUM_0, PIN_RESET, I2C_ADDRESS);
-    // i2c_device_add() deja _flip a false: el giro se fija despues y antes de ssd1306_init()
-    s_oled._flip = OLED_FLIP;
+#if CONFIG_FLIP
+    s_oled._flip = true;    // Girada 180 grados. Antes de ssd1306_init(), que elige el remapeo con este campo
+#endif
     if (ssd1306_init(&s_oled, 128, OLED_HEIGHT) != ESP_OK) {
         ESP_LOGE(TAG, "La pantalla OLED no responde: se continua sin ella");
         return ESP_ERR_NOT_FOUND;

@@ -25,7 +25,7 @@ static void on_sync(struct timeval *tv)
 
 esp_err_t time_sync_init(void)
 {
-    setenv("TZ", CONFIG_SC_TIMEZONE, 1);
+    setenv("TZ", CONFIG_MARCHA_TIMEZONE, 1);
     tzset();
     if (time_sync_is_valid()) {
         ESP_LOGI(TAG, "Hora valida desde antes del deep sleep");
@@ -38,12 +38,12 @@ esp_err_t time_sync_start(void)
     if (s_started) {
         return ESP_OK;
     }
-    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG(CONFIG_SC_SNTP_SERVER);
+    esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG(CONFIG_MARCHA_SNTP_SERVER);
     cfg.sync_cb = on_sync;
     esp_err_t err = esp_netif_sntp_init(&cfg);
     if (err == ESP_OK) {
         s_started = true;
-        ESP_LOGI(TAG, "SNTP iniciado (%s)", CONFIG_SC_SNTP_SERVER);
+        ESP_LOGI(TAG, "SNTP iniciado (%s)", CONFIG_MARCHA_SNTP_SERVER);
     }
     return err;
 }
