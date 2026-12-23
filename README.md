@@ -87,7 +87,7 @@ El grupo descartó el sensor de luz (LDR) y el módulo GSM/LTE por presupuesto, 
 | --- | --- | --- |
 | <img src="docs/img/final-lateral.jpg" alt="Muleta MARCHA terminada, vista lateral con el mango y la caja trasera" width="270"> | <img src="docs/img/final-caja.jpg" alt="Caja trasera de MARCHA con el logo y los nombres del equipo" width="270"> | <img src="docs/img/final-mango.jpg" alt="Mango de MARCHA con la pantalla OLED y el botón SOS, visto desde arriba" width="270"> |
 
-*Versión final de la muleta: el mango blanco con la pantalla OLED, la caja trasera cerrada con el logo de MARCHA y los nombres del equipo, y la ranura superior para la conexión USB de la batería.*
+*Versión final de la muleta: el mango blanco con la pantalla OLED, la caja trasera cerrada con el logo de MARCHA y los nombres del equipo.*
 
 <p align="center"><img src="docs/img/prototipo.jpg" alt="Prototipo de MARCHA durante las pruebas, con la caja abierta" width="320"></p>
 
